@@ -1,0 +1,1765 @@
+[
+    { "base_object_name": "Hollow Shade (Shared)", "type": "PersonalShade", "fsm_name": "Shade Control", "ordinary_target": true },
+    {
+        "base_object_name": "Battle Gate",
+        "type": "BattleGate",
+        "fsm_name": "BG Control"
+    },
+    {
+        "base_object_name": "Dream Gate",
+        "type": "BattleGate",
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "CameraLockArea",
+        "type": "CameraLockArea"
+    },
+    {
+        "base_object_name": "White Palace Lift",
+        "type": "CityElevator",
+        "components": ["NativeStrike"],
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Ruins Lift",
+        "type": "CityElevator",
+        "components": ["NativeStrike"],
+        "fsm_name": "Lift Control"
+    },
+    {
+        "base_object_name": "Mines Platform",
+        "type": "CrystalPeakPlatform",
+        "components": [
+            "FlipPlatform"
+        ]
+    },
+    {
+        "base_object_name": "F Plat",
+        "type": "DreamPlatform",
+        "components": [
+            "DreamPlatform"
+        ]
+    },
+    {
+        "base_object_name": "dream_plat_",
+        "type": "DreamPlatform",
+        "components": [
+            "DreamPlatform"
+        ]
+    },
+    {
+        "base_object_name": "Crawler",
+        "type": "Crawlid",
+        "fsm_name": "Crawler"
+    },
+    {
+        "base_object_name": "Climber",
+        "type": "Tiktik"
+    },
+    {
+        "base_object_name": "Buzzer Col",
+        "ordinary_target": true,
+        "type": "Vengefly",
+        "fsm_name": "Col Buzzer"
+    },
+    {
+        "base_object_name": "Buzzer",
+        "ordinary_target": true,
+        "type": "Vengefly",
+        "fsm_name": "chaser"
+    },
+    {
+        "base_object_name": "Zombie Runner",
+        "ordinary_target": true,
+        "type": "WanderingHusk",
+        "fsm_name": "Zombie Swipe"
+    },
+    {
+        "base_object_name": "Zombie Barger",
+        "ordinary_target": true,
+        "type": "HuskBully",
+        "fsm_name": "Zombie Swipe"
+    },
+    {
+        "base_object_name": "Zombie Hornhead",
+        "ordinary_target": true,
+        "type": "HuskHornhead",
+        "fsm_name": "Zombie Swipe"
+    },
+    {
+        "base_object_name": "Fly",
+        "type": "Gruzzer",
+        "fsm_name": "Bouncer Control"
+    },
+    {
+        "base_object_name": "Spitter",
+        "ordinary_target": true,
+        "type": "AspidHunter",
+        "fsm_name": "spitter"
+    },
+    {
+        "base_object_name": "Zombie Guard",
+        "ordinary_target": true,
+        "type": "HuskGuard",
+        "fsm_name": "Zombie Guard"
+    },
+    {
+        "base_object_name": "Zombie Leaper",
+        "ordinary_target": true,
+        "type": "LeapingHusk",
+        "fsm_name": "Zombie Leap"
+    },
+    {
+        "base_object_name": "Hatcher",
+        "ordinary_target": true,
+        "type": "AspidMother",
+        "fsm_name": "Hatcher"
+    },
+    {
+        "base_object_name": "Hatcher Baby Spawner",
+        "ordinary_target": true,
+        "type": "AspidHatchling",
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Zombie Shield",
+        "ordinary_target": true,
+        "type": "HuskWarrior",
+        "fsm_name": "ZombieShieldControl"
+    },
+    {
+        "base_object_name": "Worm",
+        "type": "Goam",
+        "fsm_name": "Worm Control"
+    },
+    {
+        "base_object_name": "Roller",
+        "ordinary_target": true,
+        "type": "Baldur",
+        "fsm_name": "Roller"
+    },
+    {
+        "base_object_name": "Blocker",
+        "ordinary_target": true,
+        "type": "ElderBaldur",
+        "fsm_name": "Blocker Control"
+    },
+    {
+        "base_object_name": "False Knight Dream",
+        "type": "FalseKnight",
+        "encounter_member": true,
+        "fsm_name": "FalseyControl",
+        "boss_target_decisions": ["First Idle", "Idle", "Move Choice"],
+        "components": [
+            "Velocity", "GravityScale", "Music"
+        ],
+        "children": [
+            {
+                "base_object_name": "Head",
+                "type": "FalseKnightHead",
+                "encounter_member": true,
+                "fsm_name": "Health Check"
+            }
+        ]
+    },
+    {
+        "base_object_name": "False Knight New",
+        "type": "FalseKnight",
+        "fsm_name": "FalseyControl",
+        "boss_target_decisions": ["First Idle", "Idle", "Move Choice"],
+        "components": [
+            "Velocity", "GravityScale", "Music"
+        ],
+        "children": [
+            {
+                "base_object_name": "Head",
+                "type": "FalseKnightHead",
+                "fsm_name": "Health Check"
+            }
+        ]
+    },
+    {
+        "base_object_name": "FK Barrel Summon",
+        "type": "FalseKnightBarrels",
+        "fsm_name": "summon"
+    },
+    {
+        "base_object_name": "Normal 1",
+        "type": "FalseKnightFloor",
+        "parent_name": "FK Floor"
+    },
+    {
+        "base_object_name": "Normal 2",
+        "type": "FalseKnightFloor",
+        "parent_name": "FK Floor"
+    },
+    {
+        "base_object_name": "Cracked 1",
+        "type": "FalseKnightFloor",
+        "parent_name": "FK Floor"
+    },
+    {
+        "base_object_name": "Cracked 2",
+        "type": "FalseKnightFloor",
+        "parent_name": "FK Floor"
+    },
+    {
+        "base_object_name": "Broken",
+        "type": "FalseKnightFloor",
+        "parent_name": "FK Floor"
+    },
+    {
+        "base_object_name": "Break Floor",
+        "type": "FalseKnightFloor",
+        "parent_name": "FK Floor"
+    },
+    {
+        "base_object_name": "Giant Fly",
+        "type": "GruzMother",
+        "encounter_member": true,
+        "boss_target_decisions": ["Fly", "Super Choose", "Charge Antic", "Check Direction"],
+        "fsm_name": "Big Fly Control",
+        "components": [
+            "Music", "ChildrenActivation"
+        ]
+    },
+    {
+        "base_object_name": "Mawlek ",
+        "type": "BroodingMawlek",
+        "encounter_member": true,
+        "boss_target_decisions": ["Idle", "Super Select", "Detect Hero Pos", "Aim Return"],
+        "fsm_name": "Mawlek Control",
+        "components": [
+            "ZPosition", "GravityScale", "Music"
+        ],
+        "children": [
+            {
+                "base_object_name": "Mawlek Arm L",
+                "type": "BroodingMawlekArm",
+                "fsm_name": "Mawlek Arm Control"
+            },
+            {
+                "base_object_name": "Mawlek Arm R",
+                "type": "BroodingMawlekArm",
+                "fsm_name": "Mawlek Arm Control"
+            },
+            {
+                "base_object_name": "Mawlek Head",
+                "type": "BroodingMawlekHead",
+                "fsm_name": "Mawlek Head"
+            },
+            {
+                "base_object_name": "Dummy",
+                "type": "BroodingMawlekDummy"
+            }
+        ]
+    },
+    {
+        "base_object_name": "Moss Walker",
+        "ordinary_target": true,
+        "type": "Mosscreep",
+        "fsm_name": "Moss Walker",
+        "components": [
+            "Rotation"
+        ]
+    },
+    {
+        "base_object_name": "Moss Flyer",
+        "ordinary_target": true,
+        "type": "Mossfly",
+        "fsm_name": "Moss Flyer"
+    },
+    {
+        "base_object_name": "Mossman_Runner",
+        "ordinary_target": true,
+        "type": "Mosskin",
+        "fsm_name": "Zombie Swipe"
+    },
+    {
+        "base_object_name": "Mossman_Shaker",
+        "ordinary_target": true,
+        "type": "VolatileMosskin",
+        "fsm_name": "Fungus Zombie Attack"
+    },
+    {
+        "base_object_name": "Plant Trap",
+        "ordinary_target": true,
+        "type": "FoolEater",
+        "fsm_name": "Plant Trap Control"
+    },
+    {
+        "base_object_name": "Mosquito",
+        "ordinary_target": true,
+        "type": "Squit",
+        "fsm_name": "Mozzie",
+        "components": [
+            "Rotation"
+        ]
+    },
+    {
+        "base_object_name": "Fat Fly",
+        "ordinary_target": true,
+        "type": "Obble",
+        "fsm_name": "Fatty Fly Attack"
+    },
+    {
+        "base_object_name": "Plant Turret",
+        "ordinary_target": true,
+        "type": "Gulka",
+        "fsm_name": "Plant Turret",
+        "components": [
+            "Rotation"
+        ]
+    },
+    {
+        "base_object_name": "Acid Walker",
+        "type": "Durandoo",
+        "fsm_name": "Acid Walker",
+        "components": [
+            "Velocity"
+        ]
+    },
+    {
+        "base_object_name": "Acid Flyer",
+        "type": "Duranda",
+        "fsm_name": "Acid Flyer"
+    },
+    {
+        "base_object_name": "Mega Moss Charger",
+        "type": "MassiveMossCharger",
+        "encounter_member": true,
+        "boss_target_decisions": ["Hidden", "Emerge Pause", "Hero Beyond?", "Left or Right?", "Attack Choice"],
+        "fsm_name": "Mossy Control",
+        "components": [
+            "GravityScale", "Music"
+        ]
+    },
+    {
+        "base_object_name": "Moss Charger",
+        "ordinary_target": true,
+        "type": "MossCharger",
+        "fsm_name": "Mossy Control"
+    },
+    {
+        "base_object_name": "Moss Knight",
+        "ordinary_target": true,
+        "type": "MossKnight",
+        "fsm_name": "Moss Knight Control"
+    },
+    {
+        "base_object_name": "Lazy Flyer",
+        "type": "Aluba",
+        "fsm_name": "Lazy Flyer",
+        "components": [
+            "Velocity"
+        ]
+    },
+    {
+        "base_object_name": "Giant Buzzer",
+        "type": "VengeflyKing",
+        "encounter_member": true,
+        "boss_target_decisions": ["Intro Fly", "Idle", "Lurk", "Choose Attack", "Swoop Antic"],
+        "fsm_name": "Big Buzzer",
+        "components": [
+            "Music", "Velocity"
+        ]
+    },
+    {
+        "base_object_name": "Buzzer Summon",
+        "type": "VengeflySummon",
+        "components": [
+            "EnemySpawner"
+        ]
+    },
+    {
+        "base_object_name": "Zap Cloud",
+        "type": "ChargedLumafly",
+        "fsm_name": "zap control"
+    },
+    {
+        "base_object_name": "Hornet Boss",
+        "type": "Hornet",
+        "boss_target_decisions": ["Set Scale", "Idle", "Move Choice A"],
+        "detached_parts": ["Needle", "Needle Tink"],
+        "fsm_name": "Control",
+        "encounter_member": true,
+        "components": [
+            "GravityScale", "Rotation", "Music"
+        ]
+    },
+    {
+        "base_object_name": "Jellyfish Baby",
+        "type": "Uoma",
+        "fsm_name": "Jellyfish Baby"
+    },
+    {
+        "base_object_name": "Jellyfish",
+        "type": "Ooma",
+        "fsm_name": "Jellyfish",
+        "components": ["Velocity", "GravityScale"]
+    },
+    {
+        "base_object_name": "Corpse Jellyfish",
+        "type": "OomaCorpse",
+        "fsm_name": "corpse"
+    },
+    {
+        "base_object_name": "Lil Jellyfish",
+        "ordinary_target": true,
+        "type": "OomaCore",
+        "fsm_name": "Lil Jelly",
+        "components": [
+            "Rotation"
+        ]
+    },
+    {
+        "base_object_name": "Jellyfish Spawner",
+        "type": "JellyfishSpawner",
+        "fsm_name": "Spawn"
+    },
+    {
+        "base_object_name": "Mega Jellyfish",
+        "type": "Uumuu",
+        "encounter_member": true,
+        "boss_target_decisions": ["Idle", "Attack Antic", "Choice", "Set Timer"],
+        "fsm_name": "Mega Jellyfish",
+        "components": [
+            "Music"
+        ]
+    },
+    {
+        "base_object_name": "Quirrel Land",
+        "type": "UumuuQuirrel",
+        "fsm_name": "Watch"
+    },
+    {
+        "base_object_name": "Fung Crawler",
+        "ordinary_target": true,
+        "type": "Ambloom"
+    },
+    {
+        "base_object_name": "Fungoon Baby",
+        "type": "Fungling",
+        "fsm_name": "Fungoon baby"
+    },
+    {
+        "base_object_name": "Fungus Flyer",
+        "ordinary_target": true,
+        "type": "Fungoon",
+        "fsm_name": "Fungus Flyer"
+    },
+    {
+        "base_object_name": "Mushroom Turret",
+        "type": "Sporg",
+        "ordinary_target": true,
+        "fsm_name": "Shroom Turret"
+    },
+    {
+        "base_object_name": "Spore Bomb",
+        "type": "SporgSpore",
+        "fsm_name": "Spore Bomb"
+    },
+    {
+        "base_object_name": "Zombie Fungus",
+        "ordinary_target": true,
+        "type": "FungifiedHusk",
+        "fsm_name": "Fungus Zombie Attack"
+    },
+    {
+        "base_object_name": "Mushroom Baby",
+        "type": "Shrumeling",
+        "fsm_name": "Shroom Mini"
+    },
+    {
+        "base_object_name": "Mushroom Roller",
+        "ordinary_target": true,
+        "type": "ShrumalWarrior",
+        "fsm_name": "Mush Roller"
+    },
+    {
+        "base_object_name": "Mushroom Brawler",
+        "ordinary_target": true,
+        "type": "ShrumalOgre",
+        "fsm_name": "Shroom Brawler"
+    },
+    {
+        "base_object_name": "Mantis Flyer Child",
+        "ordinary_target": true,
+        "type": "MantisYouth",
+        "fsm_name": "Mantis Flyer",
+        "components": [
+            "Rotation"
+        ]
+    },
+    {
+        "base_object_name": "Mantis",
+        "ordinary_target": true,
+        "type": "MantisWarrior",
+        "fsm_name": "Mantis"
+    },
+    {
+        "base_object_name": "Mantis Lord Throne",
+        "type": "MantisThrone",
+        "fsm_name": "Mantis Throne Sub"
+    },
+    {
+        "base_object_name": "Mantis Lord Throne",
+        "type": "MantisThrone",
+        "fsm_name": "Mantis Throne Main"
+    },
+    {
+        "base_object_name": "Battle Main",
+        "type": "MantisLordBattle",
+        "fsm_name": "Start",
+        "children": [
+            {
+                "base_object_name": "Mantis Lord",
+                "type": "MantisLord",
+                "boss_target_decisions": ["Attack Choice", "Dstab Pos", "Dash Dir", "Throw UD?"],
+                "fsm_name": "Mantis Lord"
+            }
+        ],
+        "components": [
+            "ChallengePrompt", "Music"
+        ]
+    },
+    {
+        "base_object_name": "Battle Sub",
+        "type": "MantisLordBattle",
+        "fsm_name": "Start",
+        "children": [
+            {
+                "base_object_name": "Mantis Lord S",
+                "type": "MantisLord",
+                "boss_target_decisions": ["Attack Choice", "Dstab Pos", "Dash Dir", "Throw UD?"],
+                "fsm_name": "Mantis Lord"
+            }
+        ]
+    },
+    {
+        "base_object_name": "mantis_cage_down",
+        "type": "MantisLordCage",
+        "fsm_name": "Cage Control",
+        "components": [
+            "ChildrenActivation"
+        ]
+    },
+    {
+        "base_object_name": "mantis_lord_opening_floors",
+        "type": "MantisLordFloor",
+        "fsm_name": "Floor Control",
+        "children": [
+            {
+                "base_object_name": "Floor",
+                "type": "MantisLordFloor"
+            }
+        ]
+    },
+    {
+        "base_object_name": "Ruins Sentry",
+        "ordinary_target": true,
+        "type": "HuskSentry",
+        "fsm_name": "Ruins Sentry"
+    },
+    {
+        "base_object_name": "Ruins Sentry Fat",
+        "ordinary_target": true,
+        "type": "HeavySentry",
+        "fsm_name": "Ruins Sentry Fat"
+    },
+    {
+        "base_object_name": "Ruins Flying Sentry",
+        "ordinary_target": true,
+        "type": "WingedSentry",
+        "fsm_name": "Flying Sentry Nail"
+    },
+    {
+        "base_object_name": "Ruins Flying Sentry Javelin",
+        "ordinary_target": true,
+        "type": "LanceSentry",
+        "fsm_name": "Flying Sentry Javelin"
+    },
+    {
+        "base_object_name": "Mage Blob",
+        "ordinary_target": true,
+        "type": "Mistake",
+        "fsm_name": "Blob"
+    },
+    {
+        "base_object_name": "Mage Balloon",
+        "ordinary_target": true,
+        "type": "Folly",
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Mage Balloon Spawner",
+        "ordinary_target": true,
+        "type": "Folly",
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Mage",
+        "ordinary_target": true,
+        "type": "SoulTwister",
+        "fsm_name": "Mage"
+    },
+    {
+        "base_object_name": "Mage Orb",
+        "type": "SoulOrb",
+        "fsm_name": "Orb Control",
+        "components": [
+            "Rotation"
+        ]
+    },
+    {
+        "base_object_name": "Mage Knight",
+        "type": "SoulWarrior",
+        "boss_target_decisions": ["Idle"],
+        "fsm_name": "Mage Knight",
+        "ordinary_target": true
+    },
+    {
+        "base_object_name": "Mage Lord",
+        "type": "SoulMaster",
+        "encounter_member": true,
+        "boss_target_decisions": ["Attack Choice", "Tele Quake", "Shot Antic", "Charge Dir"],
+        "fsm_name": "Mage Lord",
+        "components": [
+            "Music"
+        ]
+    },
+    {
+        "base_object_name": "Orb Spinner",
+        "type": "SoulMasterOrbSpinner",
+        "fsm_name": "Summon Orbs"
+    },
+    {
+        "base_object_name": "Mage Lord Phase2",
+        "type": "SoulMasterPhase2",
+        "encounter_member": true,
+        "boss_target_decisions": ["Attack Choice", "Tele Quake", "Tele Quake 2", "Shot Antic"],
+        "fsm_name": "Mage Lord 2"
+    },
+    {
+        "base_object_name": "mage_window",
+        "type": "SoulMasterWindow",
+        "fsm_name": "Break",
+        "children": [
+            {
+                "base_object_name": "break_ground",
+                "type": "SoulMasterWindow"
+            }
+        ]
+    },
+    {
+        "base_object_name": "Royal Zombie",
+        "ordinary_target": true,
+        "type": "HuskDandy",
+        "fsm_name": "Attack"
+    },
+    {
+        "base_object_name": "Royal Zombie Coward",
+        "ordinary_target": true,
+        "type": "CowardlyHusk",
+        "fsm_name": "Coward Swipe"
+    },
+    {
+        "base_object_name": "Royal Zombie Fat",
+        "ordinary_target": true,
+        "type": "GluttonousHusk",
+        "fsm_name": "Attack"
+    },
+    {
+        "base_object_name": "Gorgeous Husk",
+        "ordinary_target": true,
+        "type": "GorgeousHusk",
+        "fsm_name": "Attack"
+    },
+    {
+        "base_object_name": "Great Shield Zombie",
+        "ordinary_target": true,
+        "type": "GreatHuskSentry",
+        "fsm_name": "ZombieShieldControl"
+    },
+    {
+        "base_object_name": "Black Knight",
+        "type": "WatcherKnight",
+        "boss_target_decisions": ["Idle", "Move Choice", "In Range Choice", "Set Dir 2"],
+        "fsm_name": "Black Knight",
+        "components": [
+            "Music"
+        ]
+    },
+    {
+        "base_object_name": "Jar Collector",
+        "type": "TheCollector",
+        "components": ["Velocity", "GravityScale"],
+        "encounter_member": true,
+        "boss_target_decisions": ["Hop Start Antic", "Move Choice", "Lunge Antic", "Jump Antic", "Repos"],
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Spawn Jar",
+        "type": "CollectorJar",
+        "components": [
+            "SpawnJar",
+            "Rotation"
+        ]
+    },
+    {
+        "base_object_name": "Ceiling Dropper",
+        "ordinary_target": true,
+        "type": "Belfly",
+        "fsm_name": "Ceiling Dropper",
+        "components": [
+            "Rotation"
+        ]
+    },
+    {
+        "base_object_name": "Flip Hopper",
+        "ordinary_target": true,
+        "type": "Pilflip",
+        "fsm_name": "Attack"
+    },
+    {
+        "base_object_name": "Inflater",
+        "ordinary_target": true,
+        "type": "Hwurmp",
+        "fsm_name": "Inflater",
+        "children": [
+            {
+                "base_object_name": "Enemy Inflater",
+                "ordinary_target": true,
+                "type": "HwurmpChild",
+                "fsm_name": "Send Inflate Event"
+            },
+            {
+                "base_object_name": "Bouncer",
+                "ordinary_target": true,
+                "type": "HwurmpChild"
+            }
+        ]
+    },
+    {
+        "base_object_name": "Egg Sac",
+        "type": "Bluggsac"
+    },
+    {
+        "base_object_name": "Fluke Fly",
+        "ordinary_target": true,
+        "type": "Flukefey",
+        "fsm_name": "Fluke Fly",
+        "components": [
+            "Rotation"
+        ]
+    },
+    {
+        "base_object_name": "Flukeman",
+        "ordinary_target": true,
+        "type": "Flukemon",
+        "fsm_name": "Flukeman"
+    },
+    {
+        "base_object_name": "Flukeman Bot",
+        "ordinary_target": true,
+        "type": "FlukemonBot",
+        "fsm_name": "Flukeman Bot"
+    },
+    {
+        "base_object_name": "Flukeman Top",
+        "ordinary_target": true,
+        "type": "FlukemonTop",
+        "fsm_name": "Flukeman Top"
+    },
+    {
+        "base_object_name": "Dung Defender",
+        "type": "DungDefender",
+        "encounter_member": true,
+        "boss_target_decisions": ["Idle", "Move Choice", "Throw Antic 1", "Erupt Antic", "Dolph Dir"],
+        "fsm_name": "Dung Defender",
+        "components": [
+            "GravityScale", "Music"
+        ]
+    },
+    {
+        "base_object_name": "Dung Ball Large",
+        "type": "LargeDungBall",
+        "components": ["Rotation"],
+        "fsm_name": "Ball Control"
+    },
+    {
+        "base_object_name": "Dung Ball Small",
+        "type": "SmallDungBall",
+        "components": ["Rotation"],
+        "fsm_name": "Ball Control"
+    },
+    {
+        "base_object_name": "Burrow Effect",
+        "type": "DungDefenderBurrow",
+        "fsm_name": "Burrow Effect"
+    },
+    {
+        "base_object_name": "Corpse Dung Defender",
+        "type": "DungDefenderCorpse",
+        "fsm_name": "Corpse"
+    },
+    {
+        "base_object_name": "Fluke Mother",
+        "type": "Flukemarm",
+        "encounter_member": true,
+        "boss_target_decisions": ["Check Spawn"],
+        "fsm_name": "Fluke Mother",
+        "components": [
+            "Music"
+        ]
+    },
+    {
+        "base_object_name": "Zombie Miner",
+        "ordinary_target": true,
+        "type": "HuskMiner",
+        "fsm_name": "Zombie Miner"
+    },
+    {
+        "base_object_name": "Zombie Beam Miner Rematch",
+        "type": "EnragedGuardian",
+        "encounter_member": true,
+        "boss_target_decisions": ["First Idle", "Idle", "Choice"],
+        "fsm_name": "Beam Miner",
+        "components": [
+            "Music"
+        ]
+    },
+    {
+        "base_object_name": "Zombie Beam Miner",
+        "ordinary_target": true,
+        "type": "CrystallisedHusk",
+        "fsm_name": "Beam Miner"
+    },
+    {
+        "base_object_name": "Mines Crawler",
+        "ordinary_target": true,
+        "type": "Shardmite",
+        "fsm_name": "Mines Crawler",
+        "components": [
+            "Rotation"
+        ]
+    },
+    {
+        "base_object_name": "Crystal Crawler",
+        "type": "Glimback",
+        "fsm_name": "Crawler"
+    },
+    {
+        "base_object_name": "Crystal Flyer",
+        "ordinary_target": true,
+        "type": "CrystalHunter",
+        "fsm_name": "Crystal Flyer"
+    },
+    {
+        "base_object_name": "Crystallised Lazer Bug",
+        "type": "CrystalCrawler",
+        "fsm_name": "Laser Bug"
+    },
+    {
+        "base_object_name": "Laser Turret",
+        "type": "CrystalTurret",
+        "fsm_name": "Laser Bug"
+    },
+    {
+        "base_object_name": "Mega Zombie Beam Miner",
+        "type": "CrystalGuardian",
+        "encounter_member": true,
+        "boss_target_decisions": ["First Idle", "Idle", "Choice"],
+        "fsm_name": "Beam Miner",
+        "components": [
+            "Music"
+        ]
+    },
+    {
+        "base_object_name": "Laser Turret Mega",
+        "type": "CrystalGuardianLaser",
+        "fsm_name": "Laser Bug Mega",
+        "components": [
+            "Rotation"
+        ]
+    },
+    {
+        "base_object_name": "Angry Buzzer",
+        "ordinary_target": true,
+        "type": "FuriousVengefly",
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Bursting Bouncer",
+        "type": "VolatileGruzzer",
+        "fsm_name": "Bouncer Control"
+    },
+    {
+        "base_object_name": "Bursting Zombie",
+        "ordinary_target": true,
+        "type": "ViolentHusk",
+        "fsm_name": "Attack"
+    },
+    {
+        "base_object_name": "Spitting Zombie",
+        "ordinary_target": true,
+        "type": "SlobberingHusk",
+        "fsm_name": "Spit"
+    },
+    {
+        "base_object_name": "Baby Centipede",
+        "ordinary_target": true,
+        "type": "Dirtcarver",
+        "fsm_name": "Centipede",
+        "components": [
+            "ZPosition"
+        ]
+    },
+    {
+        "base_object_name": "Centipede Hatcher",
+        "ordinary_target": true,
+        "type": "CarverHatcher",
+        "fsm_name": "Centipede Hatcher",
+        "components": [
+            "ZPosition"
+        ]
+    },
+    {
+        "base_object_name": "Big Centipede",
+        "type": "Garpede",
+        "components": [
+            "ZPosition"
+        ]
+    },
+    {
+        "base_object_name": "Zombie Spider",
+        "ordinary_target": true,
+        "type": "CorpseCreeper",
+        "fsm_name": "Chase"
+    },
+    {
+        "base_object_name": "Tiny Spider",
+        "ordinary_target": true,
+        "type": "Deepling",
+        "fsm_name": "Spawn",
+        "components": [
+            "Rotation"
+        ]
+    },
+    {
+        "base_object_name": "Spider Mini",
+        "ordinary_target": true,
+        "type": "Deephunter",
+        "fsm_name": "Spider",
+        "components": [
+            "Rotation"
+        ]
+    },
+    {
+        "base_object_name": "Spider Flyer",
+        "ordinary_target": true,
+        "type": "LittleWeaver",
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Slash Spider",
+        "ordinary_target": true,
+        "type": "StalkingDevout",
+        "fsm_name": "Slash Spider"
+    },
+    {
+        "base_object_name": "Mimic Spider",
+        "type": "Nosk",
+        "encounter_member": true,
+        "boss_target_decisions": ["Idle", "Idle No Spit", "Charge Init", "Jump Init", "Aim Jump", "Roof Jump?"],
+        "fsm_name": "Mimic Spider",
+        "components": [
+            "GravityScale", "Music"
+        ]
+    },
+    {
+        "base_object_name": "Vomit Glob Nosk",
+        "type": "NoskBlob",
+        "fsm_name": "Vomit Glob"
+    },
+    {
+        "base_object_name": "Abyss Crawler",
+        "type": "ShadowCreeper",
+        "components": [
+            "Rotation"
+        ]
+    },
+    {
+        "base_object_name": "Lesser Mawlek",
+        "ordinary_target": true,
+        "type": "LesserMawlek",
+        "fsm_name": "Lesser Mawlek"
+    },
+    {
+        "base_object_name": "Mawlek Turret",
+        "ordinary_target": true,
+        "type": "Mawlurk",
+        "fsm_name": "Mawlek Turret"
+    },
+    {
+        "base_object_name": "Parasite Balloon",
+        "ordinary_target": true,
+        "type": "InfectedBalloon",
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Lost Kin",
+        "type": "LostKin",
+        "encounter_member": true,
+        "boss_target_decisions": ["Idle", "Attack Choice", "Aim Jump", "Aim Dstab", "Dash Antic"],
+        "fsm_name": "IK Control",
+        "components": [
+            "Music"
+        ]
+    },
+    {
+        "base_object_name": "Corpse Infected Knight Dream",
+        "type": "LostKinCorpse",
+        "fsm_name": "corpse"
+    },
+    {
+        "base_object_name": "Infected Knight",
+        "type": "BrokenVessel",
+        "encounter_member": true,
+        "boss_target_decisions": ["Idle", "Attack Choice", "Aim Jump", "Aim Dstab", "Dash Antic"],
+        "fsm_name": "IK Control",
+        "components": [
+            "Music"
+        ]
+    },
+    {
+        "base_object_name": "Corpse Infected Knight",
+        "type": "BrokenVesselCorpse",
+        "fsm_name": "corpse"
+    },
+    {
+        "base_object_name": "Blow Fly",
+        "type": "Boofly",
+        "fsm_name": "Blow Fly"
+    },
+    {
+        "base_object_name": "Super Spitter",
+        "ordinary_target": true,
+        "type": "PrimalAspid",
+        "fsm_name": "spitter"
+    },
+    {
+        "base_object_name": "Giant Hopper",
+        "ordinary_target": true,
+        "type": "GreatHopper",
+        "fsm_name": "Hopper"
+    },
+    {
+        "base_object_name": "Hopper",
+        "ordinary_target": true,
+        "type": "Hopper",
+        "fsm_name": "Hopper"
+    },
+    {
+        "base_object_name": "Grub Mimic",
+        "ordinary_target": true,
+        "type": "GrubMimic",
+        "fsm_name": "Grub Mimic"
+    },
+    {
+        "base_object_name": "Bee Hatchling",
+        "ordinary_target": true,
+        "type": "Hiveling",
+        "fsm_name": "Bee"
+    },
+    {
+        "base_object_name": "Hiveling Spawner",
+        "ordinary_target": true,
+        "type": "Hiveling",
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Bee Stinger",
+        "ordinary_target": true,
+        "type": "HiveSoldier",
+        "fsm_name": "Bee Stinger",
+        "components": [
+            "Rotation"
+        ]
+    },
+    {
+        "base_object_name": "Big Bee",
+        "ordinary_target": true,
+        "type": "HiveGuardian",
+        "fsm_name": "Big Bee"
+    },
+    {
+        "base_object_name": "Zombie Hive",
+        "ordinary_target": true,
+        "type": "HuskHive",
+        "fsm_name": "Hive Zombie"
+    },
+    {
+        "base_object_name": "Garden Zombie",
+        "ordinary_target": true,
+        "type": "SpinyHusk",
+        "fsm_name": "Attack"
+    },
+    {
+        "base_object_name": "Grass Hopper",
+        "ordinary_target": true,
+        "type": "Loodle",
+        "fsm_name": "Crazy Hopper",
+        "children": [
+            {
+                "base_object_name": "Sprite",
+                "ordinary_target": true,
+                "type": "Loodle",
+                "fsm_name": "Damage Flash",
+                "components": [
+                    "Rotation"
+                ]
+            }
+        ]
+    },
+    {
+        "base_object_name": "Mantis Heavy Flyer",
+        "ordinary_target": true,
+        "type": "MantisPetra",
+        "fsm_name": "Heavy Flyer",
+        "components": [
+            "ZPosition"
+        ]
+    },
+    {
+        "base_object_name": "Shot Mantis",
+        "type": "MantisPetraScythe",
+        "fsm_name": "Shot Mantis"
+    },
+    {
+        "base_object_name": "Dragonfly Summon",
+        "type": "MantisPetraSummon",
+        "fsm_name": "summon"
+    },
+    {
+        "base_object_name": "Mantis Heavy",
+        "ordinary_target": true,
+        "type": "MantisTraitor",
+        "fsm_name": "Mantis"
+    },
+    {
+        "base_object_name": "Mantis Traitor Lord",
+        "type": "TraitorLord",
+        "encounter_member": true,
+        "boss_target_decisions": ["Idle", "Attack Choice", "Attack Antic", "Jump Antic", "Sickle Antic", "Slam Antic"],
+        "fsm_name": "Mantis",
+        "components": [
+            "Music"
+        ]
+    },
+    {
+        "base_object_name": "Colosseum Manager",
+        "type": "ColosseumManager",
+        "fsm_name": "Battle Control"
+    },
+    {
+        "base_object_name": "Colosseum Cage Small",
+        "type": "ColosseumCageSmall",
+        "fsm_name": "Spawn",
+        "components": [
+            "SpriteRenderer"
+        ]
+    },
+    {
+        "base_object_name": "Colosseum Cage Large",
+        "type": "ColosseumCageLarge",
+        "fsm_name": "Spawn",
+        "components": [
+            "SpriteRenderer"
+        ]
+    },
+    {
+        "base_object_name": "Colosseum Platform",
+        "type": "ColosseumPlatform",
+        "fsm_name": "Control",
+        "components": [
+            "SpriteRenderer"
+        ],
+        "children": [
+            {
+                "base_object_name": "Platform",
+                "type": "ColosseumPlatform"
+            }
+        ]
+    },
+    {
+        "base_object_name": "Colosseum Spike",
+        "type": "ColosseumSpike",
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Colosseum Wall",
+        "type": "ColosseumWall",
+        "fsm_name": "Control",
+        "children": [
+            {
+                "base_object_name": "Wall",
+                "type": "ColosseumWall"
+            }
+        ]
+    },
+    {
+        "base_object_name": "Colosseum_Armoured_Roller",
+        "ordinary_target": true,
+        "type": "SharpBaldur",
+        "fsm_name": "Roller"
+    },
+    {
+        "base_object_name": "Colosseum_Armoured_Mosquito",
+        "ordinary_target": true,
+        "type": "ArmouredSquit",
+        "fsm_name": "Mozzie2",
+        "components": [
+            "Rotation"
+        ]
+    },
+    {
+        "base_object_name": "Colosseum_Shield_Zombie",
+        "ordinary_target": true,
+        "type": "ShieldedFool",
+        "fsm_name": "ZombieShieldControl"
+    },
+    {
+        "base_object_name": "Colosseum_Miner",
+        "ordinary_target": true,
+        "type": "SturdyFool",
+        "fsm_name": "Zombie Miner"
+    },
+    {
+        "base_object_name": "Colosseum_Worm",
+        "ordinary_target": true,
+        "type": "HeavyFool",
+        "fsm_name": "Ruins Sentry Fat"
+    },
+    {
+        "base_object_name": "Colosseum_Flying_Sentry",
+        "ordinary_target": true,
+        "type": "WingedFool",
+        "fsm_name": "Flying Sentry Nail"
+    },
+    {
+        "base_object_name": "Blobble",
+        "ordinary_target": true,
+        "type": "BattleObble",
+        "fsm_name": "Fatty Fly Attack"
+    },
+    {
+        "base_object_name": "Mega Fat Bee",
+        "type": "Oblobble",
+        "boss_target_decisions": ["Wait", "Attack"],
+        "fsm_name": "Fatty Fly Attack",
+        "components": [
+            "Music"
+        ]
+    },
+    {
+        "base_object_name": "Electric Mage",
+        "ordinary_target": true,
+        "type": "VoltTwister",
+        "fsm_name": "Electric Mage"
+    },
+    {
+        "base_object_name": "Colosseum Cage Zote",
+        "type": "ColosseumCageZote",
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Zote Boss",
+        "type": "Zote",
+        "fsm_name": "Control",
+        "components": [
+            "Music"
+        ]
+    },
+    {
+        "base_object_name": "Lancer",
+        "type": "Tamer",
+        "boss_target_decisions": ["First Aim", "Aim"],
+        "fsm_name": "Control",
+        "components": [
+            "Music"
+        ]
+    },
+    {
+        "base_object_name": "Lobster",
+        "type": "Beast",
+        "boss_target_decisions": ["Idle", "Move Choice", "Attack Choice"],
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Ghost Warrior Xero",
+        "type": "Xero",
+        "boss_target_decisions": ["Wait"],
+        "fsm_name": "Attacking",
+        "components": [
+            "Music"
+        ]
+    },
+    {
+        "base_object_name": "Sword",
+        "type": "XeroNail",
+        "fsm_name": "xero_nail",
+        "components": [
+            "Rotation", "ZPosition"
+        ]
+    },
+    {
+        "base_object_name": "Ghost Warrior Slug",
+        "type": "Gorb",
+        "boss_target_decisions": ["Wait"],
+        "fsm_name": "Attacking",
+        "components": [
+            "Music"
+        ]
+    },
+    {
+        "base_object_name": "Ghost Warrior Hu",
+        "type": "ElderHu",
+        "boss_target_decisions": ["Wait"],
+        "fsm_name": "Attacking",
+        "components": [
+            "Music"
+        ]
+    },
+    {
+        "base_object_name": "Ghost Warrior Marmu",
+        "type": "Marmu",
+        "boss_target_decisions": ["Antic", "Chase"],
+        "fsm_name": "Control",
+        "components": [
+            "Music"
+        ]
+    },
+    {
+        "base_object_name": "Ghost Warrior No Eyes",
+        "type": "NoEyes",
+        "boss_target_decisions": ["Wait"],
+        "fsm_name": "Attacking",
+        "components": [
+            "Music"
+        ]
+    },
+    {
+        "base_object_name": "Ghost Warrior Galien",
+        "type": "Galien",
+        "boss_target_decisions": ["Choose Target", "Hover"],
+        "fsm_name": "Movement",
+        "components": [
+            "Music"
+        ]
+    },
+    {
+        "base_object_name": "Galien Hammer",
+        "type": "GalienScythe",
+        "fsm_name": "Control",
+        "components": [
+            "Rotation", "Velocity"
+        ]
+    },
+    {
+        "base_object_name": "Galien Mini Hammer",
+        "type": "GalienMiniScythe",
+        "fsm_name": "FSM",
+        "components": [
+            "Velocity"
+        ]
+    },
+    {
+        "base_object_name": "Ghost Warrior Markoth",
+        "type": "Markoth",
+        "boss_target_decisions": ["Wait"],
+        "fsm_name": "Attacking",
+        "components": [
+            "Music"
+        ]
+    },
+    {
+        "base_object_name": "Markoth Shield",
+        "type": "MarkothShield",
+        "components": ["Rotation"],
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "White Palace Fly",
+        "type": "Wingmould",
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Royal Gaurd",
+        "ordinary_target": true,
+        "type": "Kingsmould",
+        "fsm_name": "Guard"
+    },
+    {
+        "base_object_name": "Shot Kings Guard",
+        "type": "KingsmouldBlade",
+        "fsm_name": "Spin"
+    },
+    {
+        "base_object_name": "Shade Sibling Spawner",
+        "type": "SiblingSpawner",
+        "fsm_name": "Spawn"
+    },
+    {
+        "base_object_name": "Shade Sibling",
+        "type": "Sibling",
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Barb Region",
+        "type": "HornetSentinelSpikes",
+        "fsm_name": "Spawn Barbs"
+    },
+    {
+        "base_object_name": "Hornet Barb",
+        "type": "HornetSentinelSpike",
+        "fsm_name": "Control",
+        "components": [
+            "Rotation", "NativeStrike"
+        ]
+    },
+    {
+        "base_object_name": "Hollow Knight Boss",
+        "type": "HollowKnight",
+        "encounter_member": true,
+        "boss_target_decisions": ["Idle", "Choice P1", "Tele Out", "Aim Jump", "Dstab Aim", "Puppet Up"],
+        "fsm_name": "Control",
+        "components": [
+            "GravityScale", "Music"
+        ]
+    },
+    {
+        "base_object_name": "Radiance",
+        "type": "Radiance",
+        "encounter_member": true,
+        "boss_target_decisions": ["Arena 1 Idle", "Arena 2 Idle", "A1 Cast Antic", "A2 Cast Antic", "Ascend Cast"],
+        "fsm_name": "Control",
+        "components": [
+            "Music",
+            "HazardRespawn"
+        ]
+    },
+    {
+        "base_object_name": "Radiant Orb",
+        "type": "RadianceOrb",
+        "fsm_name": "Orb Control"
+    },
+    {
+        "base_object_name": "Radiant Nail Comb",
+        "type": "RadianceNailComb",
+        "fsm_name": "Control",
+        "components": [
+            "Rotation"
+        ]
+    },
+    {
+        "base_object_name": "Radiant Nail",
+        "type": "RadianceNail",
+        "fsm_name": "Control",
+        "components": [
+            "Rotation"
+        ]
+    },
+    {
+        "base_object_name": "Grey Prince",
+        "type": "GreyPrinceZote",
+        "encounter_member": true,
+        "boss_target_decisions": ["Idle Start", "Move Choice 1", "Move Choice 2", "Move Choice 3", "Charge Start", "FT Fall"],
+        "fsm_name": "Control",
+        "components": [
+            "Velocity", "GravityScale", "Music"
+        ]
+    },
+    {
+        "base_object_name": "Zoteling",
+        "type": "Zoteling",
+        "components": ["Velocity", "GravityScale"],
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Zote Balloon",
+        "type": "VolatileZoteling",
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "White Defender",
+        "type": "WhiteDefender",
+        "encounter_member": true,
+        "boss_target_decisions": ["Idle", "Move Choice", "Throw Antic 1", "Erupt Antic", "Dolph Dir"],
+        "fsm_name": "Dung Defender",
+        "components": [
+            "GravityScale"
+        ]
+    },
+    {
+        "base_object_name": "Flamebearer Spawn",
+        "type": "GrimmkinSpawner",
+        "fsm_name": "Spawn Control",
+        "components": [
+            "SpriteRenderer"
+        ]
+    },
+    {
+        "base_object_name": "Flamebearer Small",
+        "type": "GrimmkinNovice",
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Flamebearer Med",
+        "type": "GrimmkinMaster",
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Flamebearer Large",
+        "type": "GrimmkinNightmare",
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Grimm Boss",
+        "type": "Grimm",
+        "encounter_member": true,
+        "boss_target_decisions": ["Move Choice", "After Evade", "FB Hero Pos", "Slash Pos", "AD Pos", "Pillar Pos"],
+        "fsm_name": "Control",
+        "components": [
+            "Rotation", "Music"
+        ]
+    },
+    {
+        "base_object_name": "Grimm Firebat",
+        "type": "GrimmBat",
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Nightmare Grimm Boss",
+        "type": "NightmareKingGrimm",
+        "encounter_member": true,
+        "boss_target_decisions": ["Move Choice", "After Evade", "FB Hero Pos", "Slash Pos", "AD Pos", "Pillar Pos"],
+        "fsm_name": "Control",
+        "components": [
+            "Rotation", "Music"
+        ]
+    },
+    {
+        "base_object_name": "Nightmare Firebat",
+        "type": "NightmareKingGrimmBat",
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Grimm Spike Holder",
+        "type": "GrimmSpikes",
+        "fsm_name": "Spike Control"
+    },
+    {
+        "base_object_name": "Flameball Grimmballoon",
+        "type": "GrimmFireball"
+    },
+    {
+        "base_object_name": "Hive Knight",
+        "type": "HiveKnight",
+        "encounter_member": true,
+        "boss_target_decisions": ["Idle", "Attack Choice", "Dash Antic", "Aim Jump", "Tele Pos"],
+        "fsm_name": "Control",
+        "components": [
+            "Music"
+        ]
+    },
+    {
+        "base_object_name": "Hive Knight Glob",
+        "type": "HiveKnightSpike",
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Bee Dropper",
+        "type": "HiveKnightBee",
+        "fsm_name": "Control",
+        "components": [
+            "Rotation"
+        ]
+    },
+    {
+        "base_object_name": "Fat Fluke",
+        "ordinary_target": true,
+        "type": "Flukemunga",
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Pale Lurker",
+        "type": "PaleLurker",
+        "fsm_name": "Lurker Control"
+    },
+    {
+        "base_object_name": "Ghost Battle Revek",
+        "type": "Revek",
+        "fsm_name": "Control",
+        "components": [
+            "Rotation"
+        ]
+    },
+    {
+        "base_object_name": "Dream Mage Lord",
+        "type": "SoulTyrant",
+        "encounter_member": true,
+        "boss_target_decisions": ["Attack Choice", "Tele Quake", "Shot Antic", "Charge Dir"],
+        "fsm_name": "Mage Lord",
+        "components": [
+            "Music"
+        ]
+    },
+    {
+        "base_object_name": "Dream Mage Lord Phase2",
+        "type": "SoulTyrantPhase2",
+        "encounter_member": true,
+        "boss_target_decisions": ["Attack Choice", "Tele Quake", "Tele Quake 2", "Shot Antic"],
+        "fsm_name": "Mage Lord 2"
+    },
+    {
+        "base_object_name": "Brothers",
+        "type": "OroMato",
+        "fsm_name": "Combo Control"
+    },
+    {
+        "base_object_name": "Oro",
+        "type": "Oro",
+        "boss_target_decisions": ["Idle", "Aim Jump", "Choice", "Art Choice"],
+        "fsm_name": "nailmaster"
+    },
+    {
+        "base_object_name": "Mato",
+        "type": "Mato",
+        "boss_target_decisions": ["Idle", "Aim Jump", "Choice", "Art Choice"],
+        "fsm_name": "nailmaster"
+    },
+    {
+        "base_object_name": "Sheo Boss",
+        "type": "Sheo",
+        "boss_target_decisions": ["Idle", "Aim Jump", "Choice"],
+        "fsm_name": "nailmaster_sheo"
+    },
+    {
+        "base_object_name": "Sly Boss",
+        "type": "Sly",
+        "boss_target_decisions": ["Idle", "Aim Jump", "NA Choice"],
+        "fsm_name": "Control",
+        "components": [
+            "GravityScale"
+        ]
+    },
+    {
+        "base_object_name": "HK Prime",
+        "type": "PureVessel",
+        "boss_target_decisions": ["Idle", "Aim Jump", "Aim At Hero", "Choice P1", "Choice P2"],
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "HK Prime Blast",
+        "type": "PureVesselBlast",
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Hornet Nosk",
+        "type": "WingedNosk",
+        "boss_target_decisions": ["Idle", "Choose Attack"],
+        "fsm_name": "Hornet Nosk",
+        "components": ["Velocity"]
+    },
+    {
+        "base_object_name": "Glob Dropper",
+        "type": "WingedNoskGlobDropper",
+        "fsm_name": "Dropper"
+    },
+    {
+        "base_object_name": "Zote Turret",
+        "type": "TurretZoteling",
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Zote Crew Normal",
+        "type": "WarriorZoteling",
+        "fsm_name": "Control",
+        "components": ["Velocity", "GravityScale"]
+    },
+    {
+        "base_object_name": "Zote Crew Tall",
+        "type": "LankyZoteling",
+        "fsm_name": "Control",
+        "components": ["Velocity", "GravityScale"]
+    },
+    {
+        "base_object_name": "Zote Thwomp",
+        "type": "HeadOfZote",
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Zote Fluke",
+        "type": "FlukeZoteling",
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Zote Salubra",
+        "type": "ZoteCurse",
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Zote Crew Fat",
+        "type": "HeavyZoteling",
+        "fsm_name": "Control",
+        "components": ["Velocity", "GravityScale"]
+    },
+    {
+        "base_object_name": "Absolute Radiance",
+        "type": "AbsoluteRadiance",
+        "components": ["HazardRespawn"],
+        "boss_target_decisions": ["A2 Tele Choice", "A2 Tele Choice 2"],
+        "fsm_name": "Control"
+    },
+    {
+        "base_object_name": "Radiant Plat",
+        "type": "RadiancePlatform",
+        "fsm_name": "radiant_plat"
+    },
+    {
+        "base_object_name": "Abyss Pit",
+        "type": "RadianceAbyss",
+        "fsm_name": "Ascend"
+    },
+    {
+        "base_object_name": "Mender Bug",
+        "type": "MenderBug",
+        "ordinary_target": true,
+        "fsm_name": "Mender Bug Ctrl"
+    },
+    {
+        "base_object_name": "Moss Knight Fat",
+        "ordinary_target": true,
+        "type": "MossyVagabond",
+        "fsm_name": "Attack"
+    },
+    {
+        "base_object_name": "Grave Zombie",
+        "ordinary_target": true,
+        "type": "EntombedHusk",
+        "fsm_name": "Attack"
+    },
+    {
+        "base_object_name": "Enemy",
+        "parent_name": "White_Servant_",
+        "type": "PalaceServant",
+        "fsm_name": "Bow"
+    },
+    {
+        "base_object_name": "Zombie Myla",
+        "ordinary_target": true,
+        "type": "InfectedMyla",
+        "fsm_name": "Zombie Miner"
+    }
+]

@@ -1,0 +1,12 @@
+{
+  "removed": "Removed by host. Rejoin manually. / 房主已将你移出，请手动重新加入。",
+  "unknownCommand": "Unknown command. / 未知命令。",
+  "missingCode": "A game code is required. / 请输入房间码。",
+  "incorrectCode": "Incorrect or expired game code. / 房间码错误或已失效。",
+  "hostOnly": "Only the host can remove players. / 仅房主可移除玩家。",
+  "version": "Co-op version mismatch. Update both peers. / 联机版本不符，请双方更新。",
+  "game": "Incompatible game build. / 游戏版本不兼容。",
+  "content": "Content manifest mismatch. / 游戏内容清单不符。",
+  "rules": "Unsupported gameplay rules. / 不支持的玩法规则。",
+  "capabilities": "Missing required Full Sync features. / 缺少必要的完整同步功能。"
+}

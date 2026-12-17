@@ -1,0 +1,738 @@
+// Adapted from HKMultiplayerMOD (MIT, Yesid Robayo, 70c71082). See THIRD_PARTY.md.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using GlobalEnums;
+using Hkmp.Game.Client;
+using Hkmp.Game.Client.Entity;
+using Hkmp.Game.Client.Save;
+using Hkmp.Game.Server;
+using Hkmp.Networking.Packet.Data;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using static Hkmp.Ui.UiManager;
+
+namespace Hkmp.Ui;
+
+internal sealed class SessionMenu : GameStyledMenu {
+    private static SessionMenu Instance;
+    private static PartyActions _actions;
+    internal static ServerManager Host;
+    internal static ProgressCheck Status;
+    internal static BossSpectator Spectator;
+    internal static MatchHostLevel CatchUp => _actions?.Match;
+    private const int HelpPage = 10;
+    private Help _help;
+    private MenuButton _helpButton;
+    private Text _helpDetails;
+    private bool _helpPending;
+    private const int GearPage = 8;
+    private Text _gear;
+    private ClientPlayerData _inspected;
+    private static PartnerTools Tools => ObservationClient.Instance.Partners;
+    private const int StatusPage = 6, DiagnosticsPage = 7;
+    private float _inviteWarning;
+    private Text _link, _latency, _progress;
+    private bool _checking;
+    private MenuButton _statusButton, _readyButton;
+    private Text _readiness, _memberStatus;
+    private const int CombatReplyPage = 9;
+    private MenuButton _combatButton, _declineButton;
+    private Text _challenge;
+    private readonly GameObject[] _replyRows = new GameObject[SessionPopulation.Capacity];
+    private readonly Text[] _contestants = new Text[SessionPopulation.Capacity];
+    private readonly Text[] _responses = new Text[SessionPopulation.Capacity];
+    private uint _replyMatch, _actionMatch;
+    private bool _directReply;
+
+    internal static Networking.Transport.SteamSession Steam;
+    private MenuButton _invite;
+    private const int CodePage = 4, RemovePage = 5;
+    private MenuButton _codeButton, _toggleCode;
+    private Text _code, _copyStatus, _removeQuestion;
+    private ServerPlayerData _removal;
+
+    private const int PartnersPage = 0, AmountPage = 1, ConfirmPage = 2, MatchPage = 3;
+    private const int MaxPartnerRows = SessionPopulation.Capacity - 1;
+    private static readonly int[] GeoAmounts = { 10, 50, 100, 200, 500, 0 };
+    private readonly Text[] _names = new Text[MaxPartnerRows];
+    private readonly Text[] _summaries = new Text[MaxPartnerRows];
+    private readonly MenuButton[] _removeButtons = new MenuButton[MaxPartnerRows];
+    private readonly MenuButton[] _partnerButtons = new MenuButton[MaxPartnerRows];
+    private readonly MenuButton[] _watchButtons = new MenuButton[MaxPartnerRows];
+    private readonly GameObject[] _partnerRows = new GameObject[MaxPartnerRows];
+    private readonly ClientPlayerData[] _partners = new ClientPlayerData[MaxPartnerRows];
+    private Text _ownGeo, _partnersMessage, _recipient, _wallet, _error, _question;
+    private MenuButton _matchButton, _matchConfirm;
+    private Text _matchStatus;
+    private int _geoIndex, _amount;
+    private ClientPlayerData _selected;
+    private float _nextRefresh;
+    private const string ButtonName = "MultiplayerButton";
+
+    private static PauseMenuButton _pauseButton;
+    private static bool _hooked;
+    private static readonly List<(RectTransform Rect, Vector2 Position)> OriginalLayout = new();
+
+    internal static void UpdateInstalled(PartyActions actions) {
+        // PartyActions calls this from the real hero's update, including while
+        // this screen is hidden. Never take focus from another open menu.
+        if (actions != null && actions == _actions && Instance && _pauseButton)
+            Instance.TryOpenInvitation();
+        if (_actions == actions && (actions == null || _pauseButton)) return;
+        _actions = actions;
+        if (actions == null && Instance) {
+            Instance._replyMatch = 0;
+            Instance._selected = null;
+            Instance.ClearHostPage();
+        }
+        var inSession = actions != null;
+        if (!inSession && !_pauseButton) return;
+        var ui = UIManager.instance;
+        if (ui == null || ui.pauseMenuScreen == null || ui.extrasMenuScreen == null) {
+            return;
+        }
+
+        if (_pauseButton == null) {
+            try {
+                Build(ui);
+            } catch (Exception e) {
+                Logging.Logger.Error(e.ToString());
+                return;
+            }
+        }
+
+        if (_pauseButton.gameObject.activeSelf != inSession) {
+            SetButtonVisible(inSession);
+        }
+    }
+
+    private static void Build(UIManager ui) {
+        if (!_hooked) {
+            _hooked = true;
+            On.UnityEngine.UI.PauseMenuButton.OnSubmit += (orig, self, eventData) => {
+                if (self.name != ButtonName) {
+                    orig(self, eventData);
+                    return;
+                }
+
+                self.ForceDeselect();
+                Instance?.OpenFromPause();
+            };
+        }
+
+        var pause = ui.pauseMenuScreen;
+        var options = pause.GetComponentsInChildren<PauseMenuButton>(true).First(b => b.name == "OptionsButton");
+        var buttonObject = Instantiate(options.gameObject, options.transform.parent);
+        buttonObject.name = ButtonName;
+        buttonObject.transform.SetSiblingIndex(options.transform.GetSiblingIndex() + 1);
+        RemoveLocalization(buttonObject);
+        buttonObject.GetComponentInChildren<Text>(true).text = Label("partners");
+        _pauseButton = buttonObject.GetComponent<PauseMenuButton>();
+
+        OriginalLayout.Clear();
+        foreach (Transform child in options.transform.parent) {
+            if (child != buttonObject.transform) {
+                OriginalLayout.Add(((RectTransform) child, ((RectTransform) child).anchoredPosition));
+            }
+        }
+
+        foreach (var fleur in new[] { "TopFleur", "BottomFleur" }) {
+            var rect = pause.transform.Find(fleur) as RectTransform;
+            if (rect != null) {
+                OriginalLayout.Add((rect, rect.anchoredPosition));
+            }
+        }
+
+        buttonObject.SetActive(false);
+        Instance = CreateScreen<SessionMenu>(ui, "MultiplayerSessionScreen", Label("partners"));
+        Instance.BuildPartnersPage();
+        MenuLanguage.Bind(Instance.gameObject, Instance.RefreshTitle);
+        MenuLanguage.Bind(buttonObject);
+
+    }
+
+    private static void SetButtonVisible(bool visible) {
+        foreach (var (rect, position) in OriginalLayout) {
+            rect.anchoredPosition = position;
+        }
+
+        _pauseButton.gameObject.SetActive(visible);
+        if (visible) {
+            foreach (var (rect, position) in OriginalLayout) {
+                switch (rect.name) {
+                    case "ContinueButton":
+                    case "OptionsButton":
+                    case "TopFleur":
+                        rect.anchoredPosition = position + new Vector2(0f, 55f);
+                        break;
+                    case "ExitButton":
+                    case "BottomFleur":
+                        rect.anchoredPosition = position - new Vector2(0f, 55f);
+                        break;
+                }
+            }
+
+            var options = OriginalLayout.First(e => e.Rect.name == "OptionsButton");
+            ((RectTransform) _pauseButton.transform).anchoredPosition = options.Position - new Vector2(0f, 55f);
+        }
+
+        var list = UIManager.instance.pauseMenuScreen.GetComponent<MenuButtonList>();
+        if (list != null) {
+            if (visible) {
+                list.AddSelectable(_pauseButton, 2);
+            } else {
+                var selectables = UIManager.instance.pauseMenuScreen.GetComponentsInChildren<PauseMenuButton>(true)
+                    .Where(b => b != _pauseButton && b.gameObject.activeSelf).Cast<Selectable>().ToList();
+                list.ClearSelectables();
+                foreach (var selectable in selectables) {
+                    list.AddSelectable(selectable);
+                }
+            }
+
+            list.RecalculateNavigation();
+        }
+    }
+
+    // Keep user names and localized vitals in separate columns. A long
+    // player name must never shrink another field or displace the actions.
+    private Text PartnerColumn(GameObject row, int width, int size) {
+        var text = AddText(row, string.Empty, size);
+        text.alignment = TextAnchor.MiddleLeft;
+        text.resizeTextForBestFit = true;
+        text.resizeTextMaxSize = size;
+        text.resizeTextMinSize = 25;
+        text.GetComponent<LayoutElement>().preferredWidth = width;
+        return text;
+    }
+
+    private static void AddDivider(GameObject page) {
+        var line = AddRow(page, "Divider", 18);
+        var rule = new GameObject("Rule", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
+        rule.transform.SetParent(line.transform, false);
+        var image = rule.GetComponent<Image>();
+        image.color = new Color(1f, 1f, 1f, .24f);
+        image.raycastTarget = false;
+        var layout = rule.GetComponent<LayoutElement>();
+        layout.preferredHeight = 2;
+        layout.preferredWidth = 1920;
+    }
+
+    private void BuildPartnersPage() {
+        var page = NewPage(PartnersPage);
+        // Leave space for the native selection flourishes on both sides of
+        // the focused action, including the four-action host layout.
+        page.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(-270, -270, 0, 0);
+        _ownGeo = AddText(page, string.Empty, 36);
+        AddDivider(page);
+        for (var i = 0; i < MaxPartnerRows; i++) {
+            var row = i;
+            _partnerRows[i] = AddRow(page, $"Partner {i + 1}", 84, 20);
+            var strip = _partnerRows[i];
+            _names[i] = PartnerColumn(strip, 376, 40);
+            _summaries[i] = PartnerColumn(strip, 515, 34);
+            _partnerButtons[i] = AddButton(strip, Label("giveGeo"), () => SelectPartner(row), 35, 325);
+            _watchButtons[i] = AddButton(strip, Label("watch"), () => Watch(row), 35, 285);
+            AddButton(strip, Label("gear"), () => {
+                _inspected = _partners[row];
+                if (_inspected != null) ShowPage(GearPage);
+            }, 35, 290);
+            _removeButtons[i] = AddButton(strip, Label("removeShort"), () => ReviewRemoval(row), 35, 285);
+        }
+        AddDivider(page);
+        var controls = AddRow(page, "Session", 84);
+        _matchButton = AddButton(controls, Label("matchPreview"), MatchLevel, 30, 510);
+        _invite = AddButton(controls, Label("steamInvite"), () => {
+            if (Steam?.CanInvite == true) Steam.Invite();
+            else _inviteWarning = Time.unscaledTime + 6;
+        }, 30, 415);
+        _codeButton = AddButton(controls, Label("gameCode"), ShowCode, 30, 375);
+        _statusButton = AddButton(controls, Label("roomPage"), ShowStatus, 30, 415);
+        _combatButton = AddButton(controls, string.Empty, CombatAction, 30, 380);
+        _partnersMessage = AddText(page, string.Empty, 32);
+        BuildCombatPrompt();
+
+        var amount = NewPage(AmountPage);
+        _recipient = AddText(amount, string.Empty, 40);
+        _wallet = AddText(amount, string.Empty, 34);
+        var labels = GeoAmounts.Select(value => value == 0 ? Label("allGeo") : value.ToString()).ToArray();
+        AddOption(amount, Label("amount"), labels, _geoIndex, index => {
+            _geoIndex = index;
+            _error.text = string.Empty;
+        });
+        AddButton(amount, Label("review"), Review);
+        _error = AddText(amount, string.Empty, 32);
+
+        var confirm = NewPage(ConfirmPage);
+        _question = AddText(confirm, string.Empty, 38);
+        AddButton(confirm, Label("cancel"), () => ShowPage(PartnersPage));
+        AddButton(confirm, Label("send"), Confirm);
+
+        var match = NewPage(MatchPage);
+        _matchStatus = AddText(match, string.Empty, 30);
+        AddText(match, Label("matchScope"), 28);
+        AddButton(match, Label("cancel"), CancelMatch);
+        _matchConfirm = AddButton(match, Label("matchConfirm"), ConfirmMatch);
+
+        var code = NewPage(CodePage);
+        _code = AddText(code, string.Empty, 40);
+        _toggleCode = AddButton(code, Label("showCode"), ToggleCode);
+        AddButton(code, Label("copyCode"), CopyCode);
+        _copyStatus = AddText(code, string.Empty, 32);
+
+        var remove = NewPage(RemovePage);
+        _removeQuestion = AddText(remove, string.Empty, 38);
+        AddButton(remove, Label("cancel"), OnBack);
+        AddButton(remove, Label("removeGuest"), ConfirmRemoval);
+
+        var status = NewPage(StatusPage);
+        _readiness = AddText(status, string.Empty, 32);
+        _memberStatus = AddText(status, string.Empty, 30);
+        _memberStatus.GetComponent<LayoutElement>().preferredHeight = 226;
+        _readyButton = AddButton(status, Label("readyNow"), ToggleReady, 34);
+        AddButton(status, Label("netAdvanced"), () => ShowPage(DiagnosticsPage), 34);
+        var advanced = NewPage(DiagnosticsPage);
+        _link = AddText(advanced, string.Empty, 32);
+        _latency = AddText(advanced, string.Empty, 32);
+        AddButton(advanced, Label("roomDetails"), () => {
+            _checking = true;
+            Status?.Query();
+            RefreshStatus();
+        }, 34);
+        _progress = AddText(advanced, string.Empty, 32);
+        AddButton(advanced, Label("helpFeedback"), () => {
+            _help = new Help();
+            _help.Prepare(Status?.Client);
+            ShowPage(HelpPage);
+        }, 34);
+        var help = NewPage(HelpPage);
+        _helpDetails = AddText(help, string.Empty, 30);
+        _helpDetails.GetComponent<LayoutElement>().preferredHeight = 258;
+        _helpButton = AddButton(help, Label("reportSave"), () => {
+            if (_help?.Saved == true) _help.Prepare(Status?.Client);
+            else _help?.Run(Status?.Client);
+            DrawHelp();
+        }, 34);
+        AddButton(help, Label("reportFolder"), () => { _help?.Open(); DrawHelp(); }, 34);
+
+        var gear = NewPage(GearPage);
+        _gear = AddText(gear, string.Empty, 42);
+        _gear.GetComponent<LayoutElement>().preferredHeight = 510;
+        _gear.resizeTextForBestFit = true;
+        _gear.resizeTextMinSize = 26;
+        _gear.resizeTextMaxSize = 42;
+        ShowPage(PartnersPage, instant: true);
+    }
+
+    private void BuildCombatPrompt() {
+        // Extras and the native Yes/No prompt use the same TopFleur ornament.
+        // Keep that frame, clone the prompt's actual buttons and strip their exit triggers.
+        var page = NewPage(CombatReplyPage);
+        _challenge = AddText(page, string.Empty, 42);
+        _challenge.GetComponent<LayoutElement>().preferredHeight = 110;
+        for (var i = 0; i < _contestants.Length; i++) {
+            var entry = AddRow(page, $"Contestant {i + 1}", 56, 90);
+            _replyRows[i] = entry;
+            _contestants[i] = PartnerColumn(entry, 670, 36);
+            _contestants[i].alignment = TextAnchor.MiddleRight;
+            _responses[i] = PartnerColumn(entry, 670, 34);
+        }
+        AddDivider(page);
+        var choices = AddRow(page, "Reply", 108);
+        _declineButton = AddReply(false);
+        AddReply(true);
+
+        MenuButton AddReply(bool accept) {
+            var prompt = UIManager.instance.returnMainMenuPrompt;
+            var source = prompt.controls.transform.Find(accept ? "YesButton" : "NoButton");
+            var button = Instantiate(source.gameObject, choices.transform, false).GetComponent<MenuButton>();
+            MakeCustom(button, Label(accept ? "combatJoin" : "combatDecline"), () => Reply(accept));
+            button.cancelAction = CancelAction.CustomCancelAction;
+            button.customCancelAction = _ => OnBack();
+            var layout = button.gameObject.AddComponent<LayoutElement>();
+            layout.preferredWidth = 490;
+            layout.preferredHeight = 84;
+            return button;
+        }
+    }
+
+    private void TryOpenInvitation() {
+        var combat = KnightCombat.Instance;
+        if (!combat.CanReply || combat.MatchId == _replyMatch || Busy || gameObject.activeInHierarchy ||
+            InternalChatBox?.HoldsMovement == true) return;
+        var gm = global::GameManager.instance;
+        var ui = UIManager.instance;
+        if (!gm || !ui || gm.isPaused || gm.gameState != GameState.PLAYING || gm.TimeSlowed ||
+            ui.uiState != UIState.PLAYING || ui.IsAnimatingMenus || ui.IsFadingMenu ||
+            !gm.inputHandler.pauseAllowed || !gm.inputHandler.acceptingInput ||
+            PlayerData.instance.GetBool(nameof(PlayerData.disablePause))) return;
+        var input = gm.inputHandler.inputActions;
+        var hero = HeroController.UnsafeInstance;
+        if (Tools.HideWorldNames || input.pause.IsPressed || input.quickMap.IsPressed || input.openInventory.IsPressed ||
+            !KnightContacts.CanChallenge() || !KnightContacts.CanMove(hero, false) ||
+            hero.cState.attacking || hero.cState.nailCharging || hero.cState.onConveyor || hero.cState.onConveyorV) return;
+
+        _replyMatch = combat.MatchId;
+        ShowPage(CombatReplyPage, instant: true);
+        Screen.defaultHighlight = _declineButton;
+        Busy = _directReply = true;
+        // Publish the screen before the fade so PauseManager can dismiss it
+        // even if the hero dies or crosses an exit during that animation.
+        ui.currentDynamicMenu = Screen;
+        SetMenuState?.Invoke(ui, new object[] { MainMenuState.DYNAMIC_MENU });
+        ui.UIPauseToDynamicMenu(Screen);
+        gm.StartCoroutine(gm.PauseGameToggle());
+    }
+
+    private void OnDisable() {
+        if (!_directReply) return;
+        Busy = _directReply = false;
+    }
+
+    private void RefreshCombat() {
+        var combat = KnightCombat.Instance;
+        _actionMatch = combat.MatchId;
+        _combatButton.gameObject.SetActive(combat.Supported &&
+            (combat.CanInvite || combat.CanReply || combat.CanLeave));
+        SetButtonText(_combatButton, Label(combat.CanReply ? "combatReply" : combat.CanLeave
+            ? combat.Playing ? "combatConcede" : "combatWithdraw" : "combatInvite"));
+        if (!combat.CanReply || _replyMatch != combat.MatchId) return;
+        _challenge.text = Label("combatQuestion", combat.Inviter, combat.SecondsLeft);
+        var index = 0;
+        foreach (var member in combat.Roster.Take(_contestants.Length)) {
+            _contestants[index].text = member.Name;
+            _responses[index].text = CombatHud.Response(member.State);
+            index++;
+        }
+        // The question already names the other Knight in a duel.
+        for (var i = 0; i < _replyRows.Length; i++) _replyRows[i].SetActive(index > 2 && i < index);
+    }
+
+    // Adapted from HKMultiplayerMOD SessionMenu.Duel / Resume (MIT, a0dfef8).
+    // A room invitation has one action, irrespective of how many teammates are present.
+    private void CombatAction() {
+        var combat = KnightCombat.Instance;
+        if (Busy || !combat.Supported || _actionMatch != combat.MatchId) return;
+        if (combat.CanReply) {
+            _replyMatch = combat.MatchId;
+            ShowPage(CombatReplyPage);
+            return;
+        }
+        if (combat.CanLeave) combat.Leave();
+        else if (combat.CanInvite) combat.Invite();
+        else return;
+        ResumePlay();
+    }
+
+    private void Reply(bool accept) {
+        var combat = KnightCombat.Instance;
+        if (Busy || !combat.CanReply || _replyMatch != combat.MatchId) return;
+        combat.Reply(accept);
+        ResumePlay();
+    }
+
+    private static void ResumePlay() {
+        var gm = global::GameManager.instance;
+        if (gm && gm.isPaused && !gm.IsInSceneTransition) gm.StartCoroutine(gm.PauseGameToggle());
+    }
+
+    private void ShowStatus() {
+        if (Busy || Status?.Supported != true) return;
+        Status.Query();
+        ShowPage(StatusPage);
+    }
+
+    private void ToggleReady() {
+        if (Busy || Status?.View is not { } view) return;
+        Status.Query(view.Ready[view.Self] ? (byte) 2 : (byte) 1);
+    }
+
+    private void RefreshStatus() {
+        _statusButton.gameObject.SetActive(Status?.Supported == true);
+        if (Status?.Supported != true) return;
+        if (CurrentPage == DiagnosticsPage) {
+            _progress.text = _checking ? Status.Summary() : string.Empty;
+            var timing = Steam?.Client == null ? null : Steam.Timing;
+            _link.text = timing?.Link is { } link
+                ? Label("linkStats", Label(link.Route == "relay" ? "netRelay" : link.Route == "direct" ? "netDirect" : "netLocal"),
+                    link.Ping, link.QueueMs)
+                : Label(Steam?.Client == null ? "directNet" : "noRouteSample");
+            _latency.text = timing?.LastWindow is { } sample
+                ? Label("frameStats", sample.Ack, sample.Slow) : string.Empty;
+        }
+        var view = Status.View;
+        _readyButton.gameObject.SetActive(view != null);
+        _memberStatus.text = string.Empty;
+        _readiness.text = Label("roomPending");
+        if (view == null) return;
+        _readiness.text = Label("roster", view.Ready.Values.Count(ready => ready), view.Ready.Count);
+        _memberStatus.text = string.Join("\n", _actions.Members.OrderBy(m => m.Id).Take(5)
+            .Select(m => Label("roomLine", m.Username, view.Ready.TryGetValue(m.Id, out var ready)
+                ? Label(ready ? "isReady" : "notReady") : Label("roomPending"))));
+        SetButtonText(_readyButton, Label(view.Ready[view.Self] ? "readyCancel" : "readyNow"));
+    }
+
+    private void RefreshPartners() {
+        if (_actions == null) return;
+        RefreshStatus();
+        RefreshCombat();
+        var pd = PlayerData.instance;
+        _wallet.text = pd != null ? Label("wallet", pd.geo) : string.Empty;
+        var members = _actions.Login == 0 ? Array.Empty<ClientPlayerData>() :
+            _actions.Members.OrderBy(member => member.Id).ToArray();
+        if (CurrentPage == GearPage) _gear.text = members.Contains(_inspected) ?
+            Tools.Summary(_inspected, true) : Label("peerLeft");
+        var row = 0;
+        foreach (var member in members.Take(MaxPartnerRows)) {
+            _partners[row] = member;
+            _partnerRows[row].SetActive(true);
+            _names[row].text = member.Username;
+            _summaries[row].text = Tools.Summary(member, false);
+            _names[row].color = Color.Lerp(ObservationClient.Instance.Cloaks.Identity(member.Id), Color.white, .4f);
+            _removeButtons[row].gameObject.SetActive(Host != null);
+            _watchButtons[row].gameObject.SetActive(CanWatch());
+            SetButtonText(_watchButtons[row], Label(Spectator?.Watching == member ? "watchExit" : "watch"));
+            row++;
+        }
+        for (var i = row; i < MaxPartnerRows; i++) {
+            _partners[i] = null;
+            _partnerRows[i].SetActive(false);
+        }
+        var hosting = Host != null;
+        _ownGeo.text = Label("partyLine", Label(hosting ? "partyHost" : "partyGuest"),
+            Label(Steam?.Client != null ? "steam" : "directNet"), Status?.Population ?? members.Length + 1, _wallet.text);
+        _codeButton.gameObject.SetActive(hosting && Host.GameCode != null);
+        _invite.gameObject.SetActive(hosting && Steam?.Hosting == true);
+        var match = _actions.Match;
+        _matchButton.gameObject.SetActive(match is { Host: false, Allowed: true });
+        if (match != null) {
+            _matchStatus.text = match.Status;
+            _matchConfirm.gameObject.SetActive(match.WaitingConfirm);
+        }
+        _partnersMessage.text = _actions.Login == 0 ? string.Empty : row == 0 ? Label("noneOnline") : _actions.Message;
+        if (Time.unscaledTime < _inviteWarning) _partnersMessage.text = Label("steamOverlay");
+        if (!Busy && CurrentPage == PartnersPage && gameObject.activeInHierarchy &&
+            EventSystem.current.currentSelectedGameObject?.activeInHierarchy != true) SelectFirst();
+    }
+
+    // SessionMenu.MatchLevel / RefreshPartners (HKMultiplayerMOD 999e9563, MIT).
+    // Adapted from HKMultiplayerMOD 999e9563 MultiplayerMenu / SessionMenu (MIT).
+    private void ShowCode() {
+        if (Busy || Host == null) return;
+        if (Host.GameCode == null) return;
+        ClearHostPage();
+        ShowPage(CodePage);
+    }
+
+    private void ToggleCode() {
+        if (Busy || Host?.GameCode is not { } code) return;
+        var show = _code.text.Length == 0;
+        _code.text = show ? code : string.Empty;
+        SetButtonText(_toggleCode, Label(show ? "hideCode" : "showCode"));
+    }
+
+    private void CopyCode() {
+        if (Busy || Host?.GameCode is not { } code) return;
+        GUIUtility.systemCopyBuffer = code;
+        _copyStatus.text = Label("copiedCode");
+    }
+
+    private void ClearHostPage() {
+        _removal = null;
+        _code.text = _copyStatus.text = string.Empty;
+        SetButtonText(_toggleCode, Label("showCode"));
+    }
+
+    private void ReviewRemoval(int row) {
+        if (Busy || Host == null || _partners[row] == null || _actions == null) return;
+        _selected = _partners[row];
+        _removal = Host.RemovalTarget(_selected.Id, _selected.Username);
+        if (_removal == null || !_actions.Members.Contains(_selected)) {
+            _partnersMessage.text = Label("offline");
+            return;
+        }
+        _removeQuestion.text = Label("confirmRemove", _selected.Username);
+        ShowPage(RemovePage);
+    }
+
+    private void ConfirmRemoval() {
+        if (Busy || _removal == null || Host == null || _actions == null) return;
+        if (_actions.Members.Contains(_selected)) Host.RemoveGuest(_removal);
+        ClearHostPage();
+        ShowPage(PartnersPage);
+    }
+
+    private void MatchLevel() {
+        if (Busy || _actions?.Match is not { } match) return;
+        if (match.Host || !match.Allowed) return;
+        match.Request();
+        ShowPage(MatchPage);
+    }
+
+    private void ConfirmMatch() {
+        if (!Busy) _actions?.Match?.Confirm();
+        RefreshPartners();
+        SelectFirst();
+    }
+
+    private void CancelMatch() {
+        _actions?.Match?.Cancel();
+        ShowPage(PartnersPage);
+    }
+
+    private bool CanWatch() {
+        var combat = KnightCombat.Instance;
+        return Spectator != null && !combat.Playing && !combat.Eliminated && combat.Countdown <= 0;
+    }
+
+    private void Watch(int row) {
+        if (Busy || _actions == null || !CanWatch() || _partners[row] == null) return;
+        if (!Spectator.Watch(_partners[row])) {
+            _partnersMessage.text = Label("watchUnavailable");
+            _nextRefresh = Time.unscaledTime + 2;
+        }
+    }
+
+    private void SelectPartner(int row) {
+        if (Busy || _actions == null || _partners[row] == null) return;
+        _selected = _partners[row];
+        if (_actions.Login == 0) return;
+        _recipient.text = Label("giveTo", _selected.Username);
+        _error.text = string.Empty;
+        ShowPage(AmountPage);
+    }
+
+    private void Review() {
+        if (Busy || _actions == null) return;
+        _amount = GeoAmounts[_geoIndex];
+        if (_amount == 0) _amount = PlayerData.instance.geo;
+        var error = _actions.Validate(_selected, _amount);
+        if (error != null) { _error.text = error; return; }
+        _question.text = Label("question", _amount, _selected.Username);
+        ShowPage(ConfirmPage);
+    }
+
+    private void Confirm() {
+        if (Busy || _actions == null) return;
+        var error = _actions.TryGiftGeo(_selected, _amount);
+        _error.text = error ?? string.Empty;
+        ShowPage(error == null ? PartnersPage : AmountPage);
+    }
+
+    private void OpenFromPause() {
+        _actions?.Match?.Cancel();
+        if (Busy || _actions == null) return;
+        var combat = KnightCombat.Instance;
+        _replyMatch = combat.MatchId;
+        ShowPage(combat.CanReply ? CombatReplyPage : PartnersPage, instant: true);
+        // The screen is still hidden. After forced unpause the native list would
+        // otherwise restore Back before the partner rows become active in hierarchy.
+        Screen.defaultHighlight = combat.CanReply ? _declineButton : _partnerRows[0].activeSelf ? _partnerButtons[0] :
+            _invite.gameObject.activeSelf ? _invite : BackButton;
+        UIManager.instance.StartCoroutine(OpenRoutine());
+    }
+
+    private IEnumerator OpenRoutine() {
+        Busy = true;
+        var ui = UIManager.instance;
+        yield return ui.StartCoroutine(ui.HideMenu(ui.pauseMenuScreen));
+        ui.currentDynamicMenu = Screen;
+        SetMenuState?.Invoke(ui, new object[] { MainMenuState.DYNAMIC_MENU });
+        yield return ui.StartCoroutine(ui.ShowMenu(Screen));
+        Busy = false;
+        if (_invite.gameObject.activeInHierarchy && !_partnerRows[0].activeSelf) _invite.Select();
+        else SelectFirst();
+    }
+
+    protected override void OnBack() {
+        if (Busy) return;
+        if (_directReply) ResumePlay();
+        else if (CurrentPage == CombatReplyPage) ShowPage(PartnersPage);
+        else if (CurrentPage == HelpPage) ShowPage(DiagnosticsPage);
+        else if (CurrentPage == DiagnosticsPage) ShowPage(StatusPage);
+        else if (CurrentPage is GearPage or CodePage or RemovePage or StatusPage) {
+            ClearHostPage();
+            ShowPage(PartnersPage);
+        } else if (CurrentPage == MatchPage) CancelMatch();
+        else if (CurrentPage != PartnersPage) ShowPage(CurrentPage - 1);
+        else UIManager.instance.StartCoroutine(BackToPauseRoutine());
+    }
+
+    private IEnumerator BackToPauseRoutine() {
+        Busy = true;
+        var ui = UIManager.instance;
+        yield return ui.StartCoroutine(ui.HideMenu(Screen));
+        ui.UIGoToPauseMenu();
+        Busy = false;
+    }
+
+    private void DrawHelp() {
+        if (_help == null) return;
+        _helpPending = _help.Pending;
+        _helpDetails.text = string.Join("\n", _help.Details());
+        SetButtonText(_helpButton, _help.Saved ? Label("reportPreview") : _helpPending ? Label("reportBusy") : _help.Action);
+    }
+
+    protected override void OnPageShowing(int page) {
+        if (page == HelpPage) DrawHelp();
+        else _help = null;
+        _checking = false;
+        RefreshTitle();
+        RefreshPartners();
+    }
+
+    private void RefreshTitle() {
+        Screen.title.GetComponent<Text>().text = Label(CurrentPage switch {
+            CombatReplyPage => "combatInvitation",
+            StatusPage => "roomPage",
+            DiagnosticsPage => "netAdvanced",
+            HelpPage => "helpFeedback",
+            AmountPage or ConfirmPage => "giveGeo",
+            RemovePage => "removeGuest",
+            CodePage => "gameCode",
+            GearPage => "gear",
+            MatchPage => "matchPreview",
+            _ => "partners"
+        });
+    }
+
+    private void Update() {
+        if (_directReply) {
+            var ui = UIManager.instance;
+            var gm = global::GameManager.instance;
+            if (!ui || !gm || !gm.isPaused || ui.currentDynamicMenu != Screen ||
+                ui.IsAnimatingMenus || ui.IsFadingMenu || !gm.inputHandler.pauseAllowed) return;
+            var combat = KnightCombat.Instance;
+            if (_actions == null || !combat.CanReply || _replyMatch != combat.MatchId) {
+                ResumePlay();
+                return;
+            }
+            if (Busy) {
+                // Gameplay and UI share keys/buttons. Require a neutral frame
+                // after the native fade, then restore the safe default.
+                var input = gm.inputHandler.inputActions;
+                if (!input.menuSubmit.IsPressed && !input.menuCancel.IsPressed && !input.jump.IsPressed &&
+                    !input.attack.IsPressed && !input.left.IsPressed && !input.right.IsPressed &&
+                    !input.up.IsPressed && !input.down.IsPressed && !Input.GetMouseButton(0)) {
+                    // The page was hidden at creation. Rebuild its native
+                    // navigation from the final, laid out button positions.
+                    ShowPage(CombatReplyPage, instant: true);
+                    Busy = false;
+                    return;
+                }
+            }
+        }
+        if (CurrentPage == HelpPage && _helpPending && _help?.Pending == false) DrawHelp();
+        if (Time.unscaledTime >= _nextRefresh) {
+            _nextRefresh = Time.unscaledTime + 0.25f;
+            if (!Busy && CurrentPage == CombatReplyPage &&
+                (!KnightCombat.Instance.CanReply || _replyMatch != KnightCombat.Instance.MatchId)) {
+                ShowPage(PartnersPage);
+                return;
+            }
+            RefreshPartners();
+        }
+    }
+}

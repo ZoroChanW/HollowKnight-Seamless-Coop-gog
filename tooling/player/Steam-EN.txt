@@ -1,0 +1,33 @@
+Hollow Knight Seamless Co-op · Two-PC Steam qualification
+Use one continuous session where possible. Record PASS, FAIL, NOT RUN or NO SAMPLE with a short observation and approximate time for each row. A is host, B is guest. Do not include account names.
+Date _____  Time zone _____  Same package and hash on both PCs □
+Existing saves □  Cloud up to date □  Cloud disabled □  Unknown □
+Different networks □  Same network □  Known NAT restriction □  Unknown □
+
+After exiting, run Diagnostics.exe at the root of the extracted package. Preview and save the ZIP before restarting. Check report.txt. Mark NO SAMPLE if no route was recorded. Never share raw logs, credentials, addresses, saves or screenshots.
+Start with one English and one Simplified Chinese game. Check settings, messages and Teammates in the selected language. Record normal Steam library launch and any Cloud warnings. Separate single-player slots while installed are expected.
+
+@VERSION · Remaining Steam checks
+Use normal network settings. Keeping UU on is fine. Record acceleration on each side. Run 01, 02, 05, 06 and 09–12 in sequence, retaining a pending invite to check expiry. Other rows are for reference or diagnostics only. Relay has been demonstrated. No network change is required. Use a disposable co-op campaign for shutdown checks.
+
+You can use the same pair for the campaign. Record a shared change and different personal items, save safely and test removal and platform restarts separately. Close the session normally, reopen the same campaign and try an old invitation before accepting a new one. No need to retest relay.
+For missing story observations, follow your existing co-op route from the shared start. Record the room, who triggered the event and whether the other Knight was near, far in the same room, elsewhere or arriving after it ended. Compare sound, visuals, camera and input recovery, then check personal dialogue and claims. For Boss entrances, note close pursuit, slower loading, late crossing or joining active combat. Watch for missed or repeated scenes, locked routes and resets. Record the opposite lead when possible. Skip covered segments. Keep story notes separate from Steam results.
+
+□ 01  T30/T34   Open a fresh private Co-op Save. No public join action or visible game code. B cannot enter uninvited. Without a third account, do not claim stranger rejection.
+□ 02  T30       A invites. B accepts in Steam, waits without confirming in game, then declines. A remains alone. A invites again. B confirms in game and only then enters.
+□ 03  T31       One local host, one guest. Chat once each, fight the same enemy, check hits, one death and no duplicate reward. Check the player count under Teammates → Ready check. Toggle readiness without blocking play. Check host rules in Options → Mods → Hollow Knight Seamless Co-op. Steam party size is under Personal settings. Verify no public join action with either choice.
+□ 04  T30/T31   A crosses a door while B checks the map or pauses. Explore apart and regroup. Look for stale effects. Record a shared change such as a newly opened switch.
+□ 05  T31/T33   Keep distinct personal Geo. Rest legally and record each player's Geo, loadout and bench plus the shared change.
+□ 06  T30/T34   B cannot remove players. A selects B under Teammates, chooses Remove player and confirms. Check the notice and absence of automatic return. Invite again. Verify two members and row 05.
+□ 07  T32       Play on separate external networks. Record actual connectivity and known restrictions. If it fails, check the message and cancellation. Do not change routing or security settings.
+□ 08  T33       After saving, briefly interrupt B’s network and restore it. Separately try a longer interruption until the session expires. Record elapsed time, position, status, hang or recovery. A closed session must require a fresh invitation. Verify row 05 and no duplicates.
+□ 09  T30/T33   B quits the game. A stays and invites B to cold-start via Steam. Confirm in game and recheck state.
+□ 10  T33       After saving, B exits Steam. Record closure, disconnect or freeze and A's continuity. Collect after exit. Sign in again. If Steam prevents this step, record the restriction.
+□ 11  T30/T33   Retain an unused invite. After saving with B present, A exits Steam. Check B returns safely with no takeover. Collect after exit. Try the old invite after recovery. A vanished notification alone does not prove rejection.
+□ 12  T30/T33/T34   A resumes the same Co-op Save. B confirms a new invitation. Verify identities, records, shared change, row 05 and one-time outcomes. An old invite must not authorize the reopened session.
+□ 13  T32       Relay already observed. Mark NO SAMPLE if no route is captured this time.
+
+Steam events use UTC HHmmss. Only interpret state=3 intervals with verified interaction and growing rx. A direct sample plus two external networks supports cross-network direct connectivity. Relay requires the platform's relay flag. A successful connection, high ping or NAT does not establish relay. Local, loopback, unknown and absent samples do not qualify. If the two reports disagree, record the interval for review. No need to forge input or change binaries.
+
+Optional uninstall check. After the final Cloud sync, uninstall and check the original slots without saving. Stop on a conflict. If reinstalling, verify both players can resume. Reports cover events and routes, not original save integrity or Cloud behavior.
+Return only the two reviewed ZIP files and this checklist. Observations and reasons for skipped rows _____________________________________________

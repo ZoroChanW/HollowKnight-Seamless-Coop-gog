@@ -1,0 +1,17 @@
+**/bin/
+**/obj/
+**/__pycache__/
+*.pyc
+.local/
+.vs/
+.idea/
+HKMP/LocalBuildProperties.props
+HKMP/lib/
+*.dll
+*.exe
+*.pdb
+*.zip
+*.key
+*.pfx
+*.pem
+.env

@@ -1,0 +1,4 @@
+# Keep the distributed source snapshot and SHA-256 inputs byte-for-byte intact.
+* -text
+*.png binary
+*.dat binary

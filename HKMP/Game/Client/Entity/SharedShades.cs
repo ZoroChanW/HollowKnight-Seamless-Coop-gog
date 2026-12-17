@@ -1,0 +1,303 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using Hkmp.Game.Client.Save;
+using Logger = Hkmp.Logging.Logger;
+using Hkmp.Networking.Client;
+using Hkmp.Networking.Packet.Data;
+using Hkmp.Util;
+using UnityEngine;
+using Object = UnityEngine.Object;
+using Actions = HutongGames.PlayMaker.Actions;
+
+namespace Hkmp.Game.Client.Entity;
+
+internal sealed class ShadeBinding : MonoBehaviour {
+    internal ShadeAppearance Data;
+    internal Entity Entity;
+}
+
+internal sealed class SharedShades {
+    private readonly NetClient _net;
+    private readonly EntityManager _entities;
+    private readonly Dictionary<ushort, Entity> _actors = new();
+    private uint _revision, _generation, _sequence;
+    private bool _ready;
+    private uint _pendingGeneration;
+    private int _wallet;
+    private Coroutine _recovery;
+    private PlayMakerFSM _summoner;
+    internal FixedLoot Loot { get; } = new();
+    internal NailPurchase Purchase { get; } = new();
+    internal PartyActions Gifts { get; }
+
+    internal SharedShades(NetClient net, EntityManager entities, IEnumerable<ClientPlayerData> players) {
+        _net = net;
+        _entities = entities;
+        Gifts = new PartyActions(net, players, Purchase);
+    }
+
+    internal void Register() {
+        if (!_net.ShadeRecovery) return;
+        _generation = _revision = _sequence = 0;
+        Loot.Register();
+        Purchase.Register();
+        On.SceneManager.Start += NativeSceneStart;
+        On.HutongGames.PlayMaker.Actions.GetPlayerDataInt.OnEnter += Stat;
+        On.HutongGames.PlayMaker.Actions.GetPlayerDataString.OnEnter += MapZone;
+        On.HutongGames.PlayMaker.Actions.SetPlayerDataString.OnEnter += OnShadeScene;
+        On.HutongGames.PlayMaker.Actions.CreateObject.OnEnter += DeathEffect;
+        MonoBehaviourUtil.Instance.OnUpdateEvent += Update;
+    }
+
+    internal void Unregister() {
+        Loot.Unregister();
+        Purchase.Unregister();
+        Gifts.Detach();
+        On.SceneManager.Start -= NativeSceneStart;
+        On.HutongGames.PlayMaker.Actions.GetPlayerDataInt.OnEnter -= Stat;
+        On.HutongGames.PlayMaker.Actions.GetPlayerDataString.OnEnter -= MapZone;
+        On.HutongGames.PlayMaker.Actions.SetPlayerDataString.OnEnter -= OnShadeScene;
+        On.HutongGames.PlayMaker.Actions.CreateObject.OnEnter -= DeathEffect;
+        MonoBehaviourUtil.Instance.OnUpdateEvent -= Update;
+        if (_recovery != null) MonoBehaviourUtil.Instance.StopCoroutine(_recovery);
+        _recovery = null;
+        _summoner = null;
+        _pendingGeneration = 0;
+        _ready = false;
+    }
+
+    // Start immediately unparents its private Shade. Limit the native scene-marker
+    // lookup to this invocation; room materialization supplies that actor instead.
+    private void NativeSceneStart(On.SceneManager.orig_Start orig, global::SceneManager scene) {
+        if (!_net.ShadeRecovery) { orig(scene); return; }
+        Modding.ModHooks.GetPlayerStringHook += SceneMarker;
+        try { orig(scene); }
+        finally { Modding.ModHooks.GetPlayerStringHook -= SceneMarker; }
+    }
+
+    private static string SceneMarker(string name, string value) => name == "shadeScene" ? "None" : value;
+
+    private void Stat(On.HutongGames.PlayMaker.Actions.GetPlayerDataInt.orig_OnEnter orig, Actions.GetPlayerDataInt action) {
+        if (action.Fsm.Name == "Hero Death Anim" && action.State.Name == "Check MP" && action.intName.Value == "MPReserveMax")
+            MonoBehaviourUtil.Instance.StartCoroutine(AfterShadeMarker());
+        var binding = action.Fsm.GameObject.GetComponentInParent<ShadeBinding>();
+        var index = binding && binding.Data != null ? Array.IndexOf(ShadeAppearance.StatNames, action.intName.Value) : -1;
+        if (index < 0) { orig(action); return; }
+        action.storeValue.Value = binding.Data.Stats[index];
+        action.Finish();
+    }
+
+    private static void MapZone(On.HutongGames.PlayMaker.Actions.GetPlayerDataString.orig_OnEnter orig, Actions.GetPlayerDataString action) {
+        var binding = action.Fsm.GameObject.GetComponentInParent<ShadeBinding>();
+        if (!binding || binding.Data == null || action.stringName.Value != "shadeMapZone") { orig(action); return; }
+        action.storeValue.Value = binding.Data.MapZone;
+        action.Finish();
+    }
+
+    private IEnumerator AfterShadeMarker() {
+        // Both native death prefabs reach Check MP after the final scene/marker override.
+        // Let MP selection and the rest of this native action batch finish.
+        yield return null;
+        if (_net.IsConnected && _ready) Birth();
+    }
+
+    internal static bool IsSharedPayout(Actions.CreateObject action) =>
+        action.Fsm.Name == "Shade Control" && action.State.Name == "Killed" && action.Fsm.GameObject.GetComponent<ShadeBinding>();
+
+    // HKMultiplayerMOD ShadeSync.ReportOwnShade (MIT) also follows the
+    // existing owner's marker when it moves. In Full Sync the host must
+    // retire the old slot before Jiji's ritual produces a hittable actor.
+    private static bool Ritual(HutongGames.PlayMaker.FsmStateAction action, string state) =>
+        action.Fsm.Name == "Conversation Control" && action.State.Name == state &&
+        action.Fsm.GameObject.scene.name == ShadeRoster.RitualRoom;
+
+    private void OnShadeScene(On.HutongGames.PlayMaker.Actions.SetPlayerDataString.orig_OnEnter orig,
+        Actions.SetPlayerDataString action) {
+        orig(action);
+        if (action.stringName.Value == "shadeScene" && Ritual(action, "Yes") &&
+            PlayerData.instance.shadeScene == ShadeRoster.RitualRoom) {
+            _summoner = action.Fsm.FsmComponent;
+            RitualEdge(ShadeChangeKind.Summon);
+        }
+    }
+
+    private void RitualEdge(ShadeChangeKind kind) {
+        _net.UpdateManager.AddRoomCommand(new ShadeChange {
+            Kind = kind, GiftLogin = Gifts.Login, Sequence = checked(++_sequence), Generation = _generation
+        });
+    }
+
+    private void DeathEffect(On.HutongGames.PlayMaker.Actions.CreateObject.orig_OnEnter orig, Actions.CreateObject action) {
+        if (Ritual(action, "Spawn") && action.gameObject.Value == global::GameManager.instance.sm.hollowShadeObject) {
+            RitualEdge(ShadeChangeKind.Reveal);
+            action.Finish();
+            return;
+        }
+        if (IsSharedPayout(action)) {
+            action.Fsm.GameObject.GetComponent<ShadeBinding>().Entity?.Health?.FinishScriptedDeath();
+            action.Finish();
+            return;
+        }
+        orig(action);
+    }
+
+    internal void LeaveRoom() { _actors.Clear(); _summoner = null; _ready = false; }
+
+    internal void Apply(ShadeRoster roster) {
+        if (!_net.ShadeRecovery || roster.Revision <= _revision) return;
+        _revision = roster.Revision;
+        _sequence = System.Math.Max(_sequence, roster.OwnerSequence);
+        _generation = System.Math.Max(_generation, roster.OwnerGeneration);
+        var pd = PlayerData.instance;
+        if (!_ready) { _wallet = pd.geo; Purchase.Observe(); }
+        _ready = true;
+        // Legacy personal saves have the vanilla entitlement but no recorded generation.
+        if (_generation == 0 && pd.soulLimited && !string.IsNullOrEmpty(pd.shadeScene) && pd.shadeScene != "None") Birth();
+        foreach (var old in _actors.Keys.Where(id => roster.Actors.All(a => a.Id != id)).ToArray()) {
+            var actor = _actors[old];
+            _actors.Remove(old);
+            var music = NearbyMusic(actor);
+            if (music && !_actors.Values.Any(other => NearbyMusic(other))) music.SendEvent("EXIT");
+            // Destroy runs at frame end. Retiring a generation must also
+            // close its body and every active child attack immediately.
+            if (actor.Object.Host) actor.Object.Host.SetActive(false);
+            if (actor.Object.Client) actor.Object.Client.SetActive(false);
+            _entities.RetireShade(actor);
+        }
+        foreach (var actor in roster.Actors) if (!_actors.ContainsKey(actor.Id)) Spawn(actor);
+        if (roster.Pending && roster.OwnerGeneration == _generation && _pendingGeneration != _generation) {
+            _pendingGeneration = _generation;
+            _recovery = MonoBehaviourUtil.Instance.StartCoroutine(Recover(_generation));
+        }
+    }
+
+    // Adapted from HKMultiplayerMOD ShadeSync.RestoreMusic (ffb6244, MIT).
+    // A replica, replacement or Jiji move can vanish without running Killed.
+    // The last nearby Shade's native EXIT -> Return restores the same Away
+    // snapshot without a second death, a private payout or a global FSM scan.
+    private static PlayMakerFSM NearbyMusic(Entity actor) {
+        var body = actor.Object.Host;
+        if (!body || !body.activeInHierarchy) body = actor.Object.Client;
+        if (!body || !body.activeInHierarchy) return null;
+        var music = body.transform.Find("Music Control")?.GetComponent<PlayMakerFSM>();
+        return music && music.isActiveAndEnabled && music.ActiveStateName == "Shade" ? music : null;
+    }
+
+    // The native Slash child stays visible in Slash Box after the polygon
+    // closes. Neither a cold arrival nor a stale clip can reopen that hit.
+    private static (bool Visible, bool Damage) SlashWindow(string state, bool observed, bool collider) =>
+        (observed && state is "Slash" or "Slash Box", observed && state == "Slash" && collider);
+
+    private static readonly string[] SpellParts = { "Quake Hit", "Quake Blast", "Quake Pillar", "Scream Hit", "Scream Blast" };
+
+    // Adapted from HKMultiplayerMOD ShadeSync.DrivePuppet (2752f4b, MIT).
+    // Live actions already reach the replica. Carry their observed child
+    // only on lease changes, leaving the native Wait and Slash CD in charge.
+    internal static void TransferSlash(GameObject from, GameObject to, string state) {
+        if (!from || !to) return;
+        // A suspended spell hit restarts its entire 0.2 s Deactivate timer
+        // on enable. Discard the old pulse and its matching one-shot effects.
+        foreach (var name in SpellParts) to.transform.Find(name).gameObject.SetActive(false);
+        var source = from.transform.Find("Slash");
+        var target = to.transform.Find("Slash");
+        var effect = source.GetComponent<tk2dSpriteAnimator>();
+        var observed = source.gameObject.activeSelf && effect.CurrentClip?.name == "Slash Effect";
+        var window = SlashWindow(state, observed, source.GetComponent<PolygonCollider2D>().enabled);
+        target.GetComponent<PolygonCollider2D>().enabled = window.Damage;
+        target.gameObject.SetActive(window.Visible);
+        if (!window.Visible) return;
+        target.GetComponent<tk2dSpriteAnimator>().PlayFrom(effect.CurrentClip, effect.ClipTimeSeconds);
+    }
+
+    private void Send(ShadeChangeKind kind, ShadeAppearance appearance = null) {
+        var pd = PlayerData.instance;
+        var change = new ShadeChange { Kind = kind, Sequence = checked(++_sequence),
+            Generation = _generation, Wallet = pd.geo, Pool = pd.geoPool, Limited = pd.soulLimited, Appearance = appearance,
+            Loot = Loot.Enabled ? Loot.WalletReceipts() : null };
+        change.GiftLogin = Gifts.Login;
+        change.Wallet -= Gifts.Applied;
+        Purchase.Snapshot(change);
+        _wallet = change.Wallet + Gifts.Applied;
+        _net.UpdateManager.AddRoomCommand(change);
+    }
+
+    private void Birth() {
+        var pd = PlayerData.instance;
+        if (pd.shadeScene == "None" || string.IsNullOrEmpty(pd.shadeScene)) return;
+        _generation = checked(_generation + 1);
+        Send(ShadeChangeKind.Birth, new ShadeAppearance { Scene = pd.shadeScene, MapZone = pd.shadeMapZone ?? "",
+            X = pd.shadePositionX, Y = pd.shadePositionY, Stats = ShadeAppearance.StatNames.Select(pd.GetInt).ToArray() });
+    }
+
+    private void Update() {
+        _wallet += Gifts.Update(_ready && _pendingGeneration == 0);
+        if (_ready) Loot.RestoreRoom();
+        if (_ready && _pendingGeneration == 0 && HeroController.instance && !HeroController.instance.cState.dead &&
+            (Purchase.ShouldSend(_wallet) || !Purchase.Charging && Loot.NeedsWalletRetry)) Send(ShadeChangeKind.Personal);
+    }
+
+    // Adapted from HKMultiplayerMOD ShadeSync.Spawn, KillOwnShade and Disarm (MIT).
+    private void Spawn(ShadeActor actor) {
+        var prefab = global::GameManager.instance.sm.hollowShadeObject;
+        if (!prefab) return;
+        var holder = new GameObject();
+        holder.SetActive(false);
+        var shade = Object.Instantiate(prefab, holder.transform);
+        shade.name = "Hollow Shade (Shared)";
+        shade.AddComponent<ShadeBinding>().Data = actor.Appearance;
+        shade.transform.position = new Vector3(actor.Appearance.X, actor.Appearance.Y, 0.006f);
+        shade.transform.SetParent(null, true);
+        Object.Destroy(holder);
+        shade.SetActive(true);
+        var inherit = _entities.InheritShade(actor.Id);
+        var processor = new EntityProcessor { GameObject = shade, SpawnedId = actor.Id, LateLoad = true,
+            IsSceneHost = _entities.IsSceneHost && !inherit, IsSceneHostDetermined = _entities.IsSceneHostDetermined }.Process();
+        if (!processor.Success) { Object.Destroy(shade); return; }
+        var entity = processor.Entities[0];
+        foreach (var body in new[] { entity.Object.Host, entity.Object.Client }) {
+            var binding = body.GetComponent<ShadeBinding>();
+            binding.Data = actor.Appearance;
+            binding.Entity = entity;
+            // The native Hero Death broadcast despawns every listening Shade,
+            // including those of other owners still here. The room roster
+            // retires just the replaced generation. Keep ZERO HP and its effects.
+            var control = FSMUtility.LocateFSM(body, "Shade Control").Fsm;
+            control.GlobalTransitions = control.GlobalTransitions.Where(t =>
+                t.FsmEvent.Name != "HERO LEAVE" || t.ToState != "Depart").ToArray();
+        }
+        _actors.Add(actor.Id, entity);
+        if (inherit) _entities.PromoteShade(entity);
+        Logger.Info($"[T29] materialized owner={actor.Owner:N} generation={actor.Generation} actor={actor.Id}");
+    }
+
+    private IEnumerator Recover(uint generation) {
+        // Input can still be accepted at zero HP. A payout then clears the marker
+        // before the death sequence reapplies the Soul limit. Wait for the owner.
+        // A teammate can defeat the old Shade while Yes/No is open. Regain
+        // Control precedes the state that can hear HOLLOW SHADE KILLED.
+        while (generation == _generation && (!SaveManager.CanSettleReward() || !global::GameManager.instance.sm ||
+            !HeroController.instance.acceptingInput || _summoner && _summoner.isActiveAndEnabled &&
+            _summoner.ActiveStateName is not ("Retreated" or "Idle"))) yield return null;
+        var pd = PlayerData.instance;
+        if (pd.soulLimited && generation == _generation) {
+            var prefab = global::GameManager.instance.sm.hollowShadeObject;
+            var pos = HeroController.instance.transform.position;
+            var shade = Object.Instantiate(prefab, new Vector3(pos.x, pos.y + 1.5f, prefab.transform.position.z), Quaternion.identity);
+            foreach (var damage in shade.GetComponentsInChildren<DamageHero>(true)) Object.DestroyImmediate(damage);
+            foreach (var collider in shade.GetComponentsInChildren<Collider2D>(true)) collider.enabled = false;
+            yield return null;
+            if (shade) {
+                if (generation == _generation) shade.GetComponent<HealthManager>().Die(null, AttackTypes.Nail, true);
+                else Object.Destroy(shade);
+            }
+            while (generation == _generation && (pd.soulLimited || pd.geoPool != 0 || pd.shadeScene != "None")) yield return null;
+        }
+        if (generation == _generation && _net.IsConnected) Send(ShadeChangeKind.Recovered);
+        if (_pendingGeneration == generation) {
+            _pendingGeneration = 0;
+            _recovery = null;
+        }
+    }
+}

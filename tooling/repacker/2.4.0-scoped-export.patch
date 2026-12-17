@@ -1,0 +1,53 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 20b8478..8258045 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -69,8 +69,10 @@ name = "bindings"
+ version = "2.4.0"
+ dependencies = [
+  "anyhow",
++ "crossbeam-utils",
+  "indexmap",
+  "rabex",
++ "rayon",
+  "serde_json",
+  "unity-scene-repacker",
+ ]
+diff --git a/bindings/Cargo.toml b/bindings/Cargo.toml
+index 4685f59..c9eaf02 100644
+--- a/bindings/Cargo.toml
++++ b/bindings/Cargo.toml
+@@ -9,7 +9,9 @@ crate-type = ["cdylib"]
+ 
+ [dependencies]
+ anyhow = "1.0"
++crossbeam-utils = "0.8"
+ indexmap = "2.9"
++rayon = "1.10"
+ serde_json = "1.0"
+ unity-scene-repacker = { version = "2.1", path = ".." }
+ rabex = { workspace = true, default-features = false, features = [
+diff --git a/bindings/src/lib.rs b/bindings/src/lib.rs
+index 41ddeae..f654f0d 100644
+--- a/bindings/src/lib.rs
++++ b/bindings/src/lib.rs
+@@ -55,7 +55,18 @@ pub unsafe extern "C" fn export(
+         let mb_typetree_export = (!mb_typetree_export.is_null())
+             .then(|| std::slice::from_raw_parts(mb_typetree_export, mb_typetree_len as usize));
+ 
+-        let result = export_inner(name, game_dir, preload_json, mode, mb_typetree_export);
++        // The caller may unload this DLL immediately after export. Join OS threads,
++        // including their thread-local destructors, before returning to Mono.
++        let result = crossbeam_utils::thread::scope(|scope| -> Result<_> {
++            let pool = rayon::ThreadPoolBuilder::new()
++                .spawn_handler(|worker| {
++                    scope.builder().spawn(move |_| worker.run())?;
++                    Ok(())
++                })
++                .build()?;
++            pool.install(|| export_inner(name, game_dir, preload_json, mode, mb_typetree_export))
++        })
++        .unwrap_or_else(|_| Err(anyhow::anyhow!("repack worker panicked")));
+         match result {
+             Ok((stats, data)) => {
+                 *bundle_size = data.len() as c_int;

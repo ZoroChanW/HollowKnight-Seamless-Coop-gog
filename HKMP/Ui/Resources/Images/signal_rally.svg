@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#bddcf4"/><stop offset="0.55" stop-color="#78b4ef"/><stop offset="1" stop-color="#5265aa"/></linearGradient>
+<linearGradient id="bone" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#fffcf4"/><stop offset="0.55" stop-color="#ebdce2"/><stop offset="1" stop-color="#aba3be"/></linearGradient>
+</defs>
+<g transform="translate(0,2) scale(1,.74)">
+<path fill="#0b0c1b" d="M35 6 Q56 20 52 34 C102 6 121 59 181 18
+    Q177 51 144 70 Q151 87 181 92 Q148 120 113 110 Q135 121 153 120
+    C111 149 90 108 61 118 L70 230 L61 250 L53 231 L35 51 
+    Q19 52 12 24 Q19 30 25 33 Q27 18 35 6"/>
+<path fill="url(#sky)" d="M51 42 C98 17 122 66 172 31 Q162 56 133 68
+    Q144 87 167 94 C128 121 97 78 59 100 Z"/>
+<path fill="#4b5285" d="M61 107 C85 94 101 109 132 122 C111 129 88 105 61 113Z"/>
+<path fill="#323353" d="M54 68 Q63 48 95 56 Q65 54 56 81 Z
+    M60 95 Q80 76 115 96 C84 82 72 98 60 100
+    M139 64 Q115 71 95 61 Q109 76 138 72"/>
+<path fill="#f4f1ee" d="M52 42 C99 17 122 66 171 31 Q149 57 105 48 Q73 37 52 53Z"/>
+<path fill="#bcd6ef" d="M153 92 Q123 95 100 77 Q122 101 153 92"/>
+<path fill="url(#bone)" d="M37 16 Q55 39 40 45 Q29 40 37 16
+    M39 50 L46 49 L65 228 L61 238 Z"/>
+<path fill="#c6c2d8" d="M33 46 Q27 40 20 35 Q24 46 33 46Z"/>
+</g>
+<g transform="translate(66,101) scale(.437)">
+<path stroke-linejoin="round" stroke="#0b0c1b" stroke-width="26" d="M56 68 C41 45 47 20 68 7 Q52 51 84 49 L107 49 Q131 43 116 9 C140 22 146 44 135 66 Q153 110 113 120 L139 143 L117 145 L125 156 L112 153 L111 184 L101 183 L93 156 L86 155 L76 184 L65 184 L66 155 L50 157 L60 145 L39 146 Q57 130 68 118 Q39 103 56 68Z"/><path stroke-linejoin="round" stroke="#d2e8ff" stroke-width="10" fill="#0b0c1b" d="M56 68 C41 45 47 20 68 7 Q52 51 84 49 L107 49 Q131 43 116 9 C140 22 146 44 135 66 Q153 110 113 120 L139 143 L117 145 L125 156 L112 153 L111 184 L101 183 L93 156 L86 155 L76 184 L65 184 L66 155 L50 157 L60 145 L39 146 Q57 130 68 118 Q39 103 56 68Z"/><path fill="#e7f5ff" d="M58 81 C63 66 78 69 77 86 C76 106 54 101 58 81 M94 84 C96 65 118 67 116 85 C115 104 92 104 94 84"/>
+<path fill="#7198d6" d="M65 113 Q89 126 124 108 Q93 137 64 120 L48 142 L80 126 L68 151 L103 125 L121 141 L108 120 Q84 135 65 113"/>
+</g>
+</svg>

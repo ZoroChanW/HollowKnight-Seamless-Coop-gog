@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<path stroke-linejoin="round" stroke="#0b0c1b" stroke-width="15" d="M58 78 C40 59 44 29 69 10 C61 37 64 55 83 57 Q95 54 105 56 C122 49 120 30 111 15 C138 30 148 61 131 82 Q143 110 117 126 Q120 148 142 157 L119 160 L124 174 L103 169 L95 181 L80 173 L57 178 L62 164 L42 162 Q64 148 69 123 Q44 109 58 78Z"/><path stroke-linejoin="round" stroke="#c0f4d9" stroke-width="5" fill="#0b0c1b" d="M58 78 C40 59 44 29 69 10 C61 37 64 55 83 57 Q95 54 105 56 C122 49 120 30 111 15 C138 30 148 61 131 82 Q143 110 117 126 Q120 148 142 157 L119 160 L124 174 L103 169 L95 181 L80 173 L57 178 L62 164 L42 162 Q64 148 69 123 Q44 109 58 78Z"/><path fill="#337675" d="M55 107 Q76 140 133 102 Q116 145 73 130Z"/>
+<path fill="#a6efd0" d="M57 111 Q86 135 130 108 Q101 142 57 111"/>
+<path fill="#4c9c86" d="M76 131 Q71 151 54 159 Q73 157 82 136 L73 157 Q86 150 89 134 M110 133 Q117 153 134 156 Q118 157 102 135 L109 156 Q99 149 96 135"/>
+<path fill="#e8fff0" d="M60 78 C50 62 48 40 65 17 Q54 47 60 78 M111 59 Q128 47 116 21 Q136 44 111 59"/>
+<path fill="#c0f4d9" d="M62 97 Q72 106 82 102 Q71 114 62 97 M119 96 Q110 106 98 103 Q111 115 119 96"/>
+<g transform="translate(27 85) scale(0.9)">
+<path stroke-linejoin="round" stroke="#0b0c1b" stroke-width="10" fill="#61f597" d="M-7 -23 Q0 -25 7 -23 L7 -7 L22 -7 Q25 0 22 7 L7 7 L7 23 Q0 25 -7 23 L-7 7 L-23 7 Q-25 0 -23 -7 L-7 -7Z"/><path fill="#d4ffe0" d="M-7 -23 Q0 -25 7 -23 L-3 -19 L-7 -7Z"/>
+</g>
+<g transform="translate(163 57) scale(0.968)">
+<path stroke-linejoin="round" stroke="#0b0c1b" stroke-width="10" fill="#61f597" d="M-7 -23 Q0 -25 7 -23 L7 -7 L22 -7 Q25 0 22 7 L7 7 L7 23 Q0 25 -7 23 L-7 7 L-23 7 Q-25 0 -23 -7 L-7 -7Z"/><path fill="#d4ffe0" d="M-7 -23 Q0 -25 7 -23 L-3 -19 L-7 -7Z"/>
+</g>
+<g transform="translate(154 119) scale(0.763)">
+<path stroke-linejoin="round" stroke="#0b0c1b" stroke-width="10" fill="#61f597" d="M-7 -23 Q0 -25 7 -23 L7 -7 L22 -7 Q25 0 22 7 L7 7 L7 23 Q0 25 -7 23 L-7 7 L-23 7 Q-25 0 -23 -7 L-7 -7Z"/><path fill="#d4ffe0" d="M-7 -23 Q0 -25 7 -23 L-3 -19 L-7 -7Z"/>
+</g>
+</svg>

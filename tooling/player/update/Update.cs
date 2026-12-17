@@ -1,0 +1,220 @@
+// Adapted from HKMultiplayerMOD 09e8ae3 UpdateCheck.Fetch, Updater.Download,
+// Run, SameFile and NoteAddedForUninstall. MIT, Yesid Robayo.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Text;
+using System.Web.Script.Serialization;
+using static SeamlessCoop.Setup.GameFiles;
+using static SeamlessCoop.Setup.Transaction;
+
+namespace SeamlessCoop.Setup;
+
+internal sealed class Policy {
+    public string Key { get; set; }
+    public string Layout { get; set; }
+    public string Unity { get; set; }
+    public string[] Roots { get; set; }
+    public string[] Names { get; set; }
+    public Dictionary<string, string> Originals { get; set; }
+    public string[] Complete { get; set; }
+    public string[] Failed { get; set; }
+    public string[] Title { get; set; }
+    public bool Development { get; set; }
+}
+
+internal sealed class Update {
+    private const string Mod = @"Mods\SeamlessCoop\";
+    private const string Helper = Mod + "SeamlessUpdate.exe";
+    private readonly string _game, _managed, _receipt, _stage, _track;
+    private readonly Policy _trust;
+    private readonly JavaScriptSerializer _json = new();
+    private readonly Action<int> _progress;
+    private string Target(string name) => Path.Combine(_managed, Mod + name);
+    private string Cache(string name) => Path.Combine(_stage, name);
+    internal string Current => FileVersionInfo.GetVersionInfo(Target("HKMP.dll")).ProductVersion;
+    internal int Bytes { get; private set; }
+    internal Release Offer { get; private set; }
+    private int _received;
+
+    internal Update(Policy trust, string game, string local, string track, Action<int> progress) {
+        _trust = trust;
+        _track = track;
+        _progress = progress;
+        _game = Path.GetFullPath(game).TrimEnd('\\');
+        _managed = Path.Combine(_game, @"hollow_knight_Data\Managed");
+        _receipt = Path.Combine(_game, @"SeamlessCoop-Backup\installed.json");
+        _stage = Path.Combine(local, @"SeamlessCoopSteam\Updates", Release.Sha256(Encoding.UTF8.GetBytes(_game)));
+        if (track != "stable" && track != "preview" || ToGameDir(_game) != _game) throw new Failure("platform");
+        CheckPath(_managed);
+        CheckPath(_receipt);
+        CheckPath(_stage);
+    }
+
+    private bool Changed(string name) => !File.Exists(Target(name)) ||
+        !string.Equals(Sha256(Target(name)), Offer.Files[name].Hash, StringComparison.OrdinalIgnoreCase);
+
+    private void ReadIndex(byte[] index, string requested) {
+        if (index.Length <= 88 || index.Length > Release.Limit + 88) throw new Failure("invalid");
+        Offer = Release.Verify(index.Skip(88).ToArray(), index.Take(88).ToArray(), _trust, _track, Current);
+        if (requested != null && Offer.Id != requested) throw new Failure("expired");
+        Bytes = Offer.Files.Keys.Where(Changed).Sum(k => Offer.Files[k].Size);
+        if (!Changed("HKMP.dll")) throw new Failure("invalid");
+    }
+
+    private static byte[] ReadBytes(Stream stream, int limit, bool exact, Action<int> progress = null) {
+        var data = new byte[limit];
+        var total = 0;
+        while (total < limit) {
+            var n = stream.Read(data, total, Math.Min(65536, limit - total));
+            if (n == 0) break;
+            total += n;
+            progress?.Invoke(n);
+        }
+        if (exact && total < limit || !exact && stream.ReadByte() >= 0) throw new Failure("size");
+        if (total < limit) Array.Resize(ref data, total);
+        return data;
+    }
+
+    private byte[] Download(string root, string asset, int size, bool exact) {
+        var location = new Uri(root + "/" + _track + "/" + asset);
+        var timer = Stopwatch.StartNew();
+        for (var redirect = 0; redirect <= 2; redirect++) {
+            if ((!_trust.Development || !location.IsLoopback) && location.Scheme != Uri.UriSchemeHttps ||
+                location.UserInfo.Length != 0) throw new Failure("platform");
+            var request = (HttpWebRequest) WebRequest.Create(location);
+            request.UserAgent = "SeamlessCoop-Update/1";
+            request.AllowAutoRedirect = false;
+            request.Timeout = request.ReadWriteTimeout = 10000;
+            request.UseDefaultCredentials = false;
+            using var response = (HttpWebResponse) request.GetResponse();
+            if ((int) response.StatusCode is 301 or 302 or 303 or 307 or 308) {
+                var next = new Uri(location, response.Headers["Location"]);
+                if (location.Host != "github.com" || !next.IsDefaultPort ||
+                    next.Host != "release-assets.githubusercontent.com" && next.Host != "objects.githubusercontent.com")
+                    throw new Failure("platform");
+                location = next;
+                continue;
+            }
+            if (response.StatusCode != HttpStatusCode.OK || response.ContentLength > size ||
+                exact && response.ContentLength >= 0 && response.ContentLength != size) throw new Failure("size");
+            using var stream = response.GetResponseStream();
+            var data = ReadBytes(stream, size, exact, n => {
+                if (timer.Elapsed.TotalSeconds > (exact ? 120 : 15)) throw new Failure("network");
+                if (exact) Report(n);
+            });
+            if (exact && stream.ReadByte() >= 0) throw new Failure("size");
+            return data;
+        }
+        throw new Failure("network");
+    }
+
+    private int _lastPercent = -1;
+    private void Report(int amount) {
+        _received += amount;
+        var percent = Math.Min(99, (int) (_received * 100L / Math.Max(Bytes, 1)));
+        if (percent != _lastPercent) _progress(_lastPercent = percent);
+    }
+
+    private void Store(string name, byte[] data) {
+        CheckPath(_stage);
+        Directory.CreateDirectory(_stage);
+        var file = Cache(name);
+        CheckPath(file);
+        var part = Cache(Guid.NewGuid().ToString("N") + ".part");
+        try {
+            using (var output = File.Open(part, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
+                output.Write(data, 0, data.Length);
+                output.Flush(true);
+            }
+            if (File.Exists(file)) File.Replace(part, file, null);
+            else File.Move(part, file);
+        } finally { File.Delete(part); }
+    }
+
+    private void StoreAsset(string name, byte[] data) {
+        if (data.Length != Offer.Files[name].Size || Release.Sha256(data) != Offer.Files[name].Hash)
+            throw new Failure("hash");
+        Store(name + ".bin", data);
+    }
+
+    internal void Online(string requested, bool mirror) {
+        if (mirror && _trust.Roots.Length < 2) throw new Failure("network");
+        var root = _trust.Roots[mirror ? 1 : 0];
+        var index = Download(root, "release.signed", Release.Limit + 88, false);
+        ReadIndex(index, requested);
+        if (requested == null) return;
+        foreach (var name in Release.Names.Where(Changed)) {
+            var file = Offer.Files[name];
+            StoreAsset(name, Download(root, file.Hash + ".bin", file.Size, true));
+        }
+        Store("release.signed", index);
+    }
+
+    internal void Offline(Stream stream) {
+        // Same signed bytes as the online channel. No archive paths or decompressor.
+        var size = BitConverter.ToInt32(ReadBytes(stream, 4, true), 0);
+        if (size < 89 || size > Release.Limit + 88) throw new Failure("size");
+        var index = ReadBytes(stream, size, true);
+        ReadIndex(index, null);
+        foreach (var name in Release.Names) {
+            var data = ReadBytes(stream, Offer.Files[name].Size, true);
+            if (Changed(name)) StoreAsset(name, data);
+            else if (Release.Sha256(data) != Offer.Files[name].Hash) throw new Failure("hash");
+        }
+        if (stream.ReadByte() >= 0) throw new Failure("size");
+        Store("release.signed", index);
+    }
+
+    internal void Apply(string requested) => Exclusive(() => {
+        if (GameProcesses(_game) != 0) throw new Failure("close");
+        var journal = new Transaction(_game, Release.Names.Select(Target).Concat(new[] { _receipt }));
+        journal.Recover();
+        var file = Cache("release.signed");
+        CheckPath(file);
+        using (var input = File.OpenRead(file)) ReadIndex(ReadBytes(input, Release.Limit + 88, false), requested);
+        if (requested == null || Sha256(Path.Combine(_game, "UnityPlayer.dll")) != _trust.Unity)
+            throw new Failure("platform");
+        foreach (var original in _trust.Originals) {
+            var path = Path.Combine(Path.GetDirectoryName(_receipt), original.Key);
+            CheckPath(path);
+            if (Sha256(path) != original.Value) throw new Failure("platform");
+        }
+        if (new FileInfo(_receipt).Length > Release.Limit) throw new Failure("receipt");
+        var record = _json.Deserialize<Dictionary<string, string>>(File.ReadAllText(_receipt));
+        var names = new HashSet<string>(_trust.Names, StringComparer.Ordinal);
+        if (record == null) throw new Failure("receipt");
+        if (record.ContainsKey(Helper)) names.Add(Helper);
+        if (!names.SetEquals(record.Keys)) throw new Failure("receipt");
+        foreach (var name in names) {
+            var path = Path.Combine(_managed, name);
+            CheckPath(path);
+            if (!File.Exists(path) || Sha256(path) != record[name]) throw new Failure("changed");
+        }
+        var changes = new List<KeyValuePair<string, string>>();
+        foreach (var name in Release.Names.Where(Changed)) {
+            var staged = Cache(name + ".bin");
+            CheckPath(staged);
+            if (new FileInfo(staged).Length != Offer.Files[name].Size || Sha256(staged) != Offer.Files[name].Hash)
+                throw new Failure("hash");
+            record[Mod + name] = Offer.Files[name].Hash;
+            changes.Add(new KeyValuePair<string, string>(Target(name), staged));
+        }
+        var next = _json.Serialize(record);
+        Store("next", Encoding.UTF8.GetBytes(next));
+        changes.Add(new KeyValuePair<string, string>(_receipt, Cache("next")));
+        if (GameProcesses(_game) != 0) throw new Failure("close");
+        journal.Write(changes, () => {
+            if (Release.Names.Any(Changed) || File.ReadAllText(_receipt) != next ||
+                ReleaseVersion.Compare(Current, Offer.Version) != 0) throw new Failure("hash");
+        });
+        foreach (var name in Release.Names.Select(n => n + ".bin").Concat(new[] { "next", "release.signed" })) {
+            try { File.Delete(Cache(name)); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+    });
+}

@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+    <LangVersion>12.0</LangVersion>
+    <NuGetLockFilePath Condition="'$(HollowKnightUnity6)' == 'true'">$(MSBuildProjectDirectory)/packages.unity6.lock.json</NuGetLockFilePath>
+  </PropertyGroup>
+</Project>

@@ -18,5 +18,5 @@ Ask the host to enable **Allow skins** and teammates to enable **Teammate skins*
 ## What if only teammates and bosses stutter on Steam?
 
 1. Pause background downloads and rejoin.
-2. If stuttering continues, the host or affected player can try enabling **UPnP** on their own trusted home router. Reconnect and restore the previous setting if it doesn't help.
+2. **Optional, unverified.** On a trusted home network, press `Win + R`, type `services.msc` and press Enter. Right-click **UPnP Device Host**, select **Start** and rejoin. If **Start** is unavailable, skip this step. Leave the startup type and router settings unchanged.
 3. To report the issue, go to **Pause → Teammates → Ready check → Connection details → Help & feedback → Save report**.

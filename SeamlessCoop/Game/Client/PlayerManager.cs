@@ -243,7 +243,8 @@ internal class PlayerManager {
     /// <param name="id">The ID of the player.</param>
     /// <param name="position">The new position of the player.</param>
     /// <param name="ridingLift">True while grounded on a native City lift.</param>
-    public void UpdatePosition(ushort id, Vector2 position, bool ridingLift = false) {
+    /// <param name="smooth">Repeated stalls in this client's delivery stream.</param>
+    public void UpdatePosition(ushort id, Vector2 position, bool ridingLift = false, bool smooth = false) {
         if (!_playerData.TryGetValue(id, out var playerData) || !playerData.IsInLocalScene) {
             // Logger.Info($"Tried to update position for ID {id} while player data did not exists");
             return;
@@ -255,7 +256,8 @@ internal class PlayerManager {
             else _riders.Remove(id);
             var unityPosition = new Vector3(position.X, position.Y);
 
-            playerContainer.GetComponent<PositionInterpolation>().SetNewPosition(unityPosition);
+            playerContainer.GetComponent<PositionInterpolation>().SetNewPosition(unityPosition,
+                smooth && !ridingLift && playerData.LiveBody);
         }
     }
 
@@ -323,7 +325,9 @@ internal class PlayerManager {
     // Match the local platform for this draw only. Combat, camera and
     // ambient triggers continue to sample the actual received position.
     private void DrawRiders(Camera camera) {
-        if (_riders.Count == 0 || !GameCameras.instance || camera != GameCameras.instance.mainCamera) return;
+        if (_riders.Count == 0 && !PositionInterpolation.Pending ||
+            !GameCameras.instance || camera != GameCameras.instance.mainCamera) return;
+        if (PositionInterpolation.Pending) PositionInterpolation.Draw(_ridePoses);
         foreach (var id in _riders) {
             if (!_activePlayers.TryGetValue(id, out var obj) || !_playerData.TryGetValue(id, out var peer) ||
                 !peer.LiveBody || !obj.activeInHierarchy) continue;

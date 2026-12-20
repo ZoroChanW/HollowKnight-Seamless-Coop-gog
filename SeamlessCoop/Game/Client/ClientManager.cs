@@ -1112,7 +1112,8 @@ internal partial class ClientManager : IClientManager {
     private void OnPlayerUpdate(PlayerUpdate playerUpdate) {
         // Update the values of the player objects in the packet
         if (playerUpdate.UpdateTypes.Contains(PlayerUpdateType.Position)) {
-            _playerManager.UpdatePosition(playerUpdate.Id, playerUpdate.Position, playerUpdate.RidingLift);
+            _playerManager.UpdatePosition(playerUpdate.Id, playerUpdate.Position, playerUpdate.RidingLift,
+                _netClient.UpdateManager.Timing?.Delivery.Uneven == true);
         }
 
         if (playerUpdate.UpdateTypes.Contains(PlayerUpdateType.Scale)) {

@@ -41,6 +41,7 @@ internal sealed class ObservationClient : ClientAddon {
     private float _last, _next, _renew;
     private long _requested;
     private string _sent;
+    private const float PoseInterval = .066f;
 
     public override void Initialize(IClientApi api) {
         var receive = api.NetClient.GetNetworkReceiver<ObservationId>(this,
@@ -103,7 +104,7 @@ internal sealed class ObservationClient : ClientAddon {
         }
         var now = Time.realtimeSinceStartup;
         if (now < _next) return;
-        _next = now + .066f;
+        _next = now + PoseInterval;
         var gm = global::GameManager.instance;
         var hero = HeroController.instance;
         if (!hero || !gm || gm.IsInSceneTransition || !GameCameras.instance || !GameCameras.instance.mainCamera) return;
@@ -160,10 +161,12 @@ internal sealed class ObservationClient : ClientAddon {
             if (data.Length == 2) return ViewStatus.Lost;
             if (data.Length < 51) return ViewStatus.Unsupported;
         }
-        if (data == null && _loading == null) return ViewStatus.Waiting;
         try {
-            if (!Render(data ?? _frame, hero)) return ViewStatus.Unsupported;
-            return _showing != null ? ViewStatus.Live : ViewStatus.Waiting;
+            if ((data != null || _loading != null) && !Render(data ?? _frame, hero, now))
+                return ViewStatus.Unsupported;
+            if (_showing == null) return ViewStatus.Waiting;
+            AdvanceView(now);
+            return ViewStatus.Live;
         } catch (Exception e) when (e is IOException or InvalidDataException or ArgumentException or IndexOutOfRangeException) {
             Logger.Warn("Observation view unavailable: " + e.GetType().Name);
             return ViewStatus.Unsupported;
@@ -199,6 +202,7 @@ internal sealed class ObservationClient : ClientAddon {
     private static readonly Vector3 Offset = Vector3.right * 4096;
     private sealed class SceneArt {
         internal GameObject Root;
+        internal Transform Focus;
         internal MeshFilter Knight, Slash;
         internal SpriteRenderer Shadow, Glow, Halo;
         internal Color? LampColor;
@@ -208,6 +212,16 @@ internal sealed class ObservationClient : ClientAddon {
     private readonly Dictionary<string,SceneArt> _cache = new();
     private SceneArt _showing;
     private Camera _view;
+    private float _sampleAt, _span;
+    private Vector3 _knightDelta, _cameraDelta, _cameraGoal;
+
+    // The pose stream is ~15 Hz. Move the read-only Knight, its effects and
+    // the camera on one clock. Never project past the last received pose.
+    private void AdvanceView(float now) {
+        var remaining = _span > 0 ? 1f - Mathf.Clamp01((now - _sampleAt) / _span) : 0f;
+        _showing.Focus.localPosition = _knightDelta * remaining;
+        _view.transform.position = _cameraGoal + _cameraDelta * remaining;
+    }
 
     // Only the subscribed Knight has a live identity in reconstructed scenery.
     internal bool RemoteView => _target != null;
@@ -375,11 +389,14 @@ internal sealed class ObservationClient : ClientAddon {
         // also carry this room's authored SceneManager.heroLightColor.
         if (input.BaseStream.Length - input.BaseStream.Position == 16)
             art.LampColor = new Color(Scalar(input), Scalar(input), Scalar(input), Scalar(input));
-        art.Knight = Part(art.Root, "Knight view");
+        var focus = new GameObject("View focus") { layer = 30 };
+        art.Focus = focus.transform;
+        art.Focus.SetParent(art.Root.transform, false);
+        art.Knight = Part(focus, "Knight view");
         for (int i=0; i<art.Actors.Length; i++) art.Actors[i] = Part(art.Root, "Actor view");
         SpriteRenderer Light(string name) {
             var go = new GameObject(name, typeof(SpriteRenderer)) { layer = 30 };
-            go.transform.SetParent(art.Root.transform, false);
+            go.transform.SetParent(art.Focus, false);
             var renderer = go.GetComponent<SpriteRenderer>();
             renderer.enabled = false;
             return renderer;
@@ -388,7 +405,7 @@ internal sealed class ObservationClient : ClientAddon {
         art.Shadow.sortingOrder = 90;
         art.Glow = Light("Knight light");
         art.Halo = Light("Knight halo");
-        art.Slash = Part(art.Root, "Nail view");
+        art.Slash = Part(focus, "Nail view");
     }
 
     private void Release() {
@@ -537,7 +554,7 @@ internal sealed class ObservationClient : ClientAddon {
         return value;
     }
 
-    private bool Render(byte[] data, HeroController hero) {
+    private bool Render(byte[] data, HeroController hero, float now) {
         using var reader = new BinaryReader(new MemoryStream(data));
         var route = reader.ReadUInt16();
         var room = route < UnityEngine.SceneManagement.SceneManager.sceneCountInBuildSettings
@@ -564,6 +581,10 @@ internal sealed class ObservationClient : ClientAddon {
             _frame = null;
         }
         var scene = _cache[room];
+        var continuous = _showing == scene && now - _sampleAt < .2f;
+        // Finish the previous segment up to this render instant. Starting
+        // from last frame's position would repeat a frame on every arrival.
+        if (continuous) AdvanceView(now);
         if (_showing != scene) {
             if (_showing != null) _showing.Root.SetActive(false);
             _showing = scene;
@@ -581,6 +602,7 @@ internal sealed class ObservationClient : ClientAddon {
             scene.Root.SetActive(true);
             _pending = null;
         }
+        var previous = scene.Knight.transform.localPosition + scene.Focus.localPosition;
         Read(reader, scene.Knight, hero.GetComponent<tk2dBaseSprite>().Collection);
         Cloaks.Observe(scene.Knight, _target.Id);
         var cameraPosition = new Vector3(Scalar(reader), Scalar(reader), Scalar(reader));
@@ -632,7 +654,13 @@ internal sealed class ObservationClient : ClientAddon {
         var slash = slot >= 0 && slot < blades.Length;
         scene.Slash.gameObject.SetActive(slash);
         if (slash) Read(reader, scene.Slash, blades[slot].Collection);
-        _view.transform.position = Offset + cameraPosition;
+        _cameraGoal = Offset + cameraPosition;
+        _cameraDelta = _view.transform.position - _cameraGoal;
+        _knightDelta = previous - at;
+        // Cut on a new subscription, a room change or a discontinuous jump.
+        _span = continuous && _knightDelta.sqrMagnitude < 16f && _cameraDelta.sqrMagnitude < 16f
+            ? Mathf.Clamp(now - _sampleAt, PoseInterval, .1f) : 0f;
+        _sampleAt = now;
         return reader.BaseStream.Position == reader.BaseStream.Length;
     }
 }

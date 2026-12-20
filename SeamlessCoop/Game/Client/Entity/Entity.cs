@@ -1754,7 +1754,8 @@ internal class Entity {
             return;
         }
 
-        positionInterpolation.SetNewPosition(unityPos);
+        positionInterpolation.SetNewPosition(unityPos, !_hasParent && _health != null &&
+            _netClient.UpdateManager.Timing?.Delivery.Uneven == true, true);
     }
 
     /// <summary>

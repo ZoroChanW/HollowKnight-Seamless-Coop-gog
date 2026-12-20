@@ -54,6 +54,7 @@ internal sealed class SteamEncryptedTransport : IReliableTransport {
 
     public void Disconnect() {
         _isConnected = false;
+        if (Timing is { } timing) timing.Delivery = default;
         if (_cachedLoopbackChannel != null) {
             _cachedLoopbackChannel.UnregisterClient();
             _cachedLoopbackChannel = null;
@@ -77,6 +78,7 @@ internal sealed class SteamEncryptedTransport : IReliableTransport {
     internal void Receive(ulong sender, byte[] data, int length) {
         if (!_isConnected || sender != _remoteSteamId || _cachedLoopbackChannel != null ||
             !SteamFrame.Read(data, length, _lobby, out var id) || id != _connection || length == SteamFrame.Header) return;
+        if (Timing is { } timing) timing.Delivery.Delivered();
         var packet = data.AsSpan(SteamFrame.Header, length - SteamFrame.Header).ToArray();
         DataReceivedEvent?.Invoke(packet, packet.Length);
     }

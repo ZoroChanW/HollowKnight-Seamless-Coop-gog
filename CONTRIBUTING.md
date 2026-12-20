@@ -28,11 +28,11 @@ For multiplayer changes, separate local two-client results from real Steam play.
 
 Merging to main runs checks. Publishing is a separate maintainer operation. When preparing a version, keep the product version, both changelogs, installer plan and versioned release notes aligned. Each reviewed release commit gets a unique `vX.Y.Z-rc.N` prerelease or `vX.Y.Z` stable tag. Keep past tags and downloads intact. Check signed updates from a supported earlier installation before publishing. Sign outside CI.
 
-Upload the complete asset set before publishing the draft. The [Player downloads workflow](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/actions/workflows/downloads.yml) selects the highest published version with a matching Setup ZIP, Manual ZIP and SHA-256 list. The READMEs and About share a [permanent link](https://zhengwunoon-collab.github.io/HollowKnight-Seamless-Coop/). Pages hosts redirects and statistics only. Confirm the workflow succeeded and the download matches the release. The four-hour refresh also catches missing events. Run the workflow on main to refresh sooner.
+Upload the complete asset set before publishing the draft. The [Player downloads workflow](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/actions/workflows/downloads.yml) selects the highest published version with a matching Setup ZIP, Manual ZIP and SHA-256 list. The READMEs and About share a [permanent link](https://zhengwunoon-collab.github.io/HollowKnight-Seamless-Coop/). Pages hosts redirects and statistics only. Confirm the workflow succeeded and the download matches the release. The workflow also checks every 15 minutes for updated download and star counts or missed releases. Run the workflow on main to refresh sooner.
 
 ## 中文
 
-请在草稿中上传完整附件后再发布。Player downloads 工作流会选择完整安装包、手动包和 SHA-256 清单齐全的最高公测版或正式版。双语首页和 About 共用固定入口，GitHub Pages 只提供跳转和统计。发布后检查工作流结果并核对实际下载文件。每四小时自动复查一次，也可从 Actions 选择 main 手动刷新。
+请在草稿中上传完整附件后再发布。Player downloads 工作流会选择完整安装包、手动包和 SHA-256 清单齐全的最高公测版或正式版。双语首页和 About 共用固定入口，GitHub Pages 只提供跳转和统计。发布后检查工作流结果并核对实际下载文件。每 15 分钟自动复查下载量、Star 数和版本，也可从 Actions 选择 main 手动刷新。
 
 - 提交前先搜相关问题。在 [Issues](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/issues/new/choose) 说明现象、影响和预期结果。小改动可直接在 PR 里说明。
 - 从最新 `main` 为一项功能或修复开一个短期分支，并行开发用独立工作树。每次提交只处理一件事，写清原因。

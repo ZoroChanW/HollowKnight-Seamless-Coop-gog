@@ -117,7 +117,8 @@ internal sealed class Transaction {
         Directory.Delete(_root);
     }
 
-    internal void Write(List<KeyValuePair<string, string>> changes, Action verify) {
+    internal void Write(List<KeyValuePair<string, string>> changes, Action verify,
+        IReadOnlyDictionary<string, string> originals = null) {
         if (Directory.Exists(_root)) throw new Failure("receipt");
         Directory.CreateDirectory(_root);
         using (var marker = File.Open(Marker, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
@@ -131,6 +132,10 @@ internal sealed class Transaction {
             foreach (var pair in changes) {
                 if (!_allowed.Contains(pair.Key) || expected.ContainsKey(pair.Key)) throw new Failure("receipt");
                 var old = Digest(pair.Key);
+                // Setup may spend seconds building the platform or waiting for consent.
+                // Bind each write to that check, including paths that were absent.
+                if (originals != null && old != (originals.TryGetValue(pair.Key, out var hash) ? hash : "-"))
+                    throw new Failure("changed", Path.GetFileName(pair.Key));
                 var next = pair.Value == null ? "-" : Digest(pair.Value);
                 if (pair.Value != null && next == "-") throw new Failure("payload");
                 if (old == next) continue;

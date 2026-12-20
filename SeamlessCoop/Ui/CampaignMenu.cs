@@ -11,6 +11,14 @@ using UnityEngine;
 namespace Hkmp.Ui;
 
 internal partial class UiManager {
+#if HK_UNITY6
+    // Same invalidation as UIManager.UIExplicitSwitchUser. The four native
+    // cards otherwise keep the previous directory's thumbnail and slot state.
+    private static void ClearSlotCache(UIManager menu) {
+        foreach (var slot in menu.saveProfileScreen.GetComponentsInChildren<UnityEngine.UI.SaveSlotButton>(true))
+            slot.ClearCache();
+    }
+#endif
     internal void ShowReconnect(Action cancel) =>
         ShowCampaignChoices(Label("retrying"), new() { (Label("cancel"), cancel) }, cancel, addBack: false);
 

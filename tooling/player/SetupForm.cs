@@ -106,6 +106,10 @@ internal sealed class SetupForm : Form {
             _folder.Text = GameFiles.ToGameDir(dialog.SelectedPath) ?? dialog.SelectedPath;
     }
 
+    private bool ConfirmReplacement(string names) => (bool)Invoke(new Func<bool>(() =>
+        MessageBox.Show(this, L("replaceDependencies", names), Text, MessageBoxButtons.YesNo,
+            MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes));
+
     private async Task Run(bool remove) {
         if (remove && MessageBox.Show(this, L("confirm"), Text, MessageBoxButtons.YesNo,
             MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
@@ -118,8 +122,11 @@ internal sealed class SetupForm : Form {
             var installer = new Installer(folder, Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData", "LocalLow"));
             var prepare = installer.PrepareOnly;
+            installer.ConfirmReplacement = ConfirmReplacement;
             await Task.Run(() => installer.Run(remove));
             _resultKey = remove ? "removed" : prepare ? "prepared" : "success";
+        } catch (OperationCanceledException) {
+            _resultKey = null;
         } catch (Failure e) {
             _resultKey = e.Message;
             _resultItem = e.Item;
@@ -129,7 +136,7 @@ internal sealed class SetupForm : Form {
             _resultKey = "failed";
             _resultItem = e.GetType().Name;
         } finally {
-            Hkmp.Support.LastOperation.Write(false, _resultKey);
+            if (_resultKey != null) Hkmp.Support.LastOperation.Write(false, _resultKey);
             _busy = false;
             Enabled = true;
             RefreshText();

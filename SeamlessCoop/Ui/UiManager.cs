@@ -264,7 +264,33 @@ internal partial class UiManager : IUiManager {
             return orig;
         };
         
+#if HK_UNITY6
+        On.UIManager.UIGoToProfileMenu += (orig, self) => {
+            if (self.menuState != MainMenuState.MAIN_MENU || !CampaignFiles.SeparateProfiles) {
+                orig(self);
+                return;
+            }
+            void Open(bool native) {
+                CampaignFiles.SelectSinglePlayer(native);
+                ClearSlotCache(self);
+                orig(self);
+            }
+            if (!CampaignFiles.HasLegacySlots) {
+                Open(true);
+                return;
+            }
+            IEnumerator ChooseProfile() {
+                yield return LeaveTitle();
+                ShowCampaignChoices(Label("soloSaves"), new() {
+                    (Label("nativeSaves"), () => Open(true)),
+                    (Label("legacySaves"), () => Open(false))
+                }, self.UIGoToMainMenu);
+            }
+            self.StartCoroutine(ChooseProfile());
+        };
+#endif
         On.UIManager.UIGoToMainMenu += (orig, self) => {
+            CampaignFiles.IsolateSlots();
             orig(self);
 
             TryAddMultiplayerScreen();
@@ -403,6 +429,10 @@ internal partial class UiManager : IUiManager {
     /// indicates whether a save slot is selected (true) or the back button was pressed (false). Can be null, in which
     /// case no callback is executed.</param>
     public void OpenSaveSlotSelection(Action<bool> callback = null) {
+        CampaignFiles.IsolateSlots();
+#if HK_UNITY6
+        if (CampaignFiles.SeparateProfiles) ClearSlotCache(UM);
+#endif
         _saveSlotSelectedAction = SaveSlotSelectedCallback;
 
         On.GameManager.StartNewGame += OnStartNewGame;
@@ -571,10 +601,7 @@ internal partial class UiManager : IUiManager {
         }
     }
 
-    /// <summary>
-    /// Coroutine to go to the multiplayer menu of the main menu. 
-    /// </summary>
-    private IEnumerator GoToMultiplayerMenu() {
+    private IEnumerator LeaveTitle() {
         IH.StopUIInput();
 
         if (UM.menuState == MainMenuState.MAIN_MENU) {
@@ -586,7 +613,11 @@ internal partial class UiManager : IUiManager {
         }
         
         IH.StartUIInput();
+    }
 
+    private IEnumerator GoToMultiplayerMenu() {
+        CampaignFiles.IsolateSlots();
+        yield return LeaveTitle();
         CheckSteam();
         _connectInterface.SuggestName(Steam?.Nickname);
         _connectMenu = _steamMenu;

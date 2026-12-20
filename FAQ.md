@@ -2,6 +2,26 @@
 
 [Back to the guide](README.md) · [中文](FAQ.zh-CN.md)
 
+## Already on GitHub rc.26?
+
+On the title screen, choose **Seamless Co-op → Mod updates → Download update → Quit and install**. If unavailable, use the [full Setup ZIP](README.md#install-or-update).
+
+## Setup stops at Mono.Cecil.dll?
+
+Close the game and mod manager. Run the latest full Setup. Review the replacement list and confirm to back up and replace the files. Keep `SeamlessCoop-Backup`.
+
+## Looking for your solo saves?
+
+Choose **Start Game**. If prompted, select **Original game saves** or **Earlier solo saves (Seamless Co-op)**.
+
+## Want to play an existing save together?
+
+In an empty co-op slot, choose **Copy a vanilla save**. Continue the copy in co-op.
+
+## Losing sight of your Knight?
+
+Under **Personal settings**, turn on **Mark my Knight** or increase **Teammate transparency**.
+
 ## Does it work on Mac?
 
 No. Use the Steam version of Hollow Knight on 64-bit Windows.

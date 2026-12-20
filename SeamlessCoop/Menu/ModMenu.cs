@@ -149,11 +149,15 @@ internal class ModMenu {
     private MenuScreen CreateClientSettingsMenu() {
         var builder = MenuUtils.CreateMenuBuilderWithBackButton(Label("clientTitle"), _hkmpMenu, out _);
         var mine = _modSettings;
-        builder.AddContent(RegularGridLayout.CreateVerticalLayout(89f), c => {
+        builder.AddContent(RegularGridLayout.CreateVerticalLayout(78f), c => {
             Toggle(c, nameof(mine.DisplayPing), "showPing", () => mine.DisplayPing, on => mine.DisplayPing = on);
             Toggle(c, nameof(mine.ShowBossHealthBars), "bossBars", () => mine.ShowBossHealthBars,
                 _clientManager.ShowBossBars, "bossBarsHelp");
             Toggle(c, nameof(mine.SelfMarker), "selfMarker", () => mine.SelfMarker, on => mine.SelfMarker = on);
+            var transparency = AddPercentSlider(c, nameof(mine.TeammateTransparency), "teammateTransparency",
+                0, 8, i => i * 10 + "%", () => mine.TeammateTransparency / 10,
+                i => mine.TeammateTransparency = i * 10);
+            transparency.menuSetting.RefreshValueFromGameSettings();
             Toggle(c, nameof(mine.TeammateArrows), "teammateArrows", () => mine.TeammateArrows, on => mine.TeammateArrows = on);
             c.AddMenuButton("Signals", new MenuButtonConfig {
                 Label = Label("signals"),
@@ -355,10 +359,6 @@ internal class ModMenu {
     private bool CanSetBossBonus => !_netClient.IsConnected || _serverManager.Hosting;
 
     private MenuOptionHorizontal AddBossBonus(ContentArea area) {
-        const int min = SessionPopulation.MinBossBonus, max = SessionPopulation.MaxBossBonus;
-        BossHealthSlider slider = null;
-        var language = Locale;
-        string[] Values() => Enumerable.Range(min, max - min + 1).Select(n => Label("bossBonusValue", n)).ToArray();
         int Current() => CanSetBossBonus ? _modSettings.BossBonus :
             _netClient.UpdateManager.Population?.BossBonus ?? SessionPopulation.DefaultBossBonus;
 
@@ -368,31 +368,43 @@ internal class ModMenu {
             _serverManager.RefreshBossBonus();
         }
 
-        area.AddHorizontalOption("BossBonus", new HorizontalOptionConfig {
-            Label = Label("bossBonus"),
+        return AddPercentSlider(area, "BossBonus", "bossBonus",
+            SessionPopulation.MinBossBonus, SessionPopulation.MaxBossBonus,
+            n => Label("bossBonusValue", n), Current, Set, () => CanSetBossBonus);
+    }
+
+    // Use the same whole-number steps for the track and native left/right navigation.
+    private MenuOptionHorizontal AddPercentSlider(ContentArea area, string name, string key,
+        int min, int max, Func<int, string> format, Func<int> current, Action<int> set,
+        Func<bool> canEdit = null) {
+        BossHealthSlider slider = null;
+        var language = Locale;
+        string[] Values() => Enumerable.Range(min, max - min + 1).Select(format).ToArray();
+        area.AddHorizontalOption(name, new HorizontalOptionConfig {
+            Label = Label(key),
             Options = Values(),
             ApplySetting = (s, i) => {
                 var value = min + i;
                 // Native horizontal choices wrap. A slider stops at either end.
-                if (System.Math.Abs(value - Current()) != max - min) Set(value);
-                s.optionList.SetOptionTo(Current() - min);
-                if (slider) slider.SetValueWithoutNotify(Current());
+                if (System.Math.Abs(value - current()) != max - min) set(value);
+                s.optionList.SetOptionTo(current() - min);
+                if (slider) slider.SetValueWithoutNotify(current());
             },
             RefreshSetting = (s, _) => {
                 if (language != Locale) {
                     language = Locale;
                     s.optionList.optionList = Values();
                 }
-                s.optionList.SetOptionTo(Current() - min);
+                s.optionList.SetOptionTo(current() - min);
                 if (!slider) return;
-                slider.interactable = CanSetBossBonus;
-                slider.SetValueWithoutNotify(Current());
+                slider.interactable = canEdit?.Invoke() ?? true;
+                slider.SetValueWithoutNotify(current());
             },
             CancelAction = _ => Back()
         }, out var option);
         slider = BossHealthSlider.Attach(option, min, max);
         slider.onValueChanged.AddListener(value => option.SetOptionTo((int)value - min));
-        slider.Commit = Set;
+        slider.Commit = set;
         return option;
     }
 

@@ -95,6 +95,59 @@ internal static class CampaignFiles {
     internal static bool Hosting => _slot != 0;
     internal static event Func<SaveGameData, CampaignSave> Snapshot;
 
+#if HK_UNITY6
+    // Keep DesktopPlatform.Awake, shared.dat, ModHooks and the campaign root on
+    // the isolated profile. Only Start Game can opt the four local slots into
+    // the native directory. Resolve the path before native I/O, never on completion.
+    private static MonoMod.RuntimeDetour.Hook _metadataHook;
+    private static readonly MethodInfo DesktopSlotPath = typeof(DesktopPlatform)
+        .GetMethod("GetSaveSlotPath", BindingFlags.Instance | BindingFlags.NonPublic);
+    private static bool _nativeSlots;
+    internal static bool SeparateProfiles => _metadataHook != null;
+    internal static bool HasLegacySlots => SeparateProfiles && Enumerable.Range(1, Slots)
+        .Any(n => File.Exists(Path.Combine(ProfileDirectory, $"user{n}.dat")));
+
+    internal static void SelectSinglePlayer(bool native) {
+        RequireInactive();
+        _nativeSlots = native && SeparateProfiles;
+    }
+
+    internal static void IsolateSlots() => _nativeSlots = false;
+
+    private static bool Native(int slot) => _nativeSlots && !Hosting && !_guest && slot is >= 1 and <= Slots;
+
+    private static string SlotPath(On.DesktopPlatform.orig_GetSaveSlotPath orig, DesktopPlatform self,
+        int slot, int usage) {
+        var path = orig(self, slot, usage);
+        if (!Native(slot)) return path;
+        // Respect mod-specific filenames without forwarding them to the vanilla directory.
+        var name = $"user{slot}.dat" + (usage == 1 ? ".bak" : usage == 2 ? ".del" : "");
+        return path == Path.Combine(ProfileDirectory, name) ? Path.Combine(Application.persistentDataPath, name) : path;
+    }
+
+    private static string MetadataPath(Func<int, string> orig, int slot) {
+        if (!Native(slot)) return orig(slot);
+        // A filename hook can keep an alternative save in the private profile.
+        // Resolve the same desktop slot before reading, rotating or clearing its metadata.
+        var path = (string) DesktopSlotPath.Invoke(Platform.Current, new object[] { slot, 0 });
+        return path == Path.Combine(Application.persistentDataPath, $"user{slot}.dat")
+            ? Path.Combine(Application.persistentDataPath, $"user{slot}.modded.json")
+            : orig(slot);
+    }
+
+    private static void InstallSlotRouting() {
+        if (ProfileDirectory == Application.persistentDataPath || DesktopSlotPath == null) return;
+        var method = typeof(global::GameManager).GetMethod("ModdedSavePath", BindingFlags.NonPublic | BindingFlags.Static);
+        // PR164 keeps per-save mod settings outside DesktopPlatform. Install both
+        // hooks before allowing reads, clears or writes to select the native root.
+        var hook = new MonoMod.RuntimeDetour.Hook(method, MetadataPath);
+        On.DesktopPlatform.GetSaveSlotPath += SlotPath;
+        _metadataHook = hook;
+    }
+#else
+    internal static void IsolateSlots() { }
+#endif
+
     private static string FileFor(int slot) {
         if (slot < 1 || slot > Slots) throw new ArgumentOutOfRangeException(nameof(slot));
         return Path.Combine(ProfileDirectory, "SeamlessCoop", "Campaigns", $"campaign-{slot}.json");
@@ -147,7 +200,7 @@ internal static class CampaignFiles {
             return;
         }
 
-        // FC31 is the only explicit read across the two profiles. Never ask the
+        // FC31 reads across profiles without opening the native slot menu. Never ask the
         // redirected platform to load, rotate or restore a vanilla backup.
         byte[] source = null;
         if (slot is >= 1 and <= Slots) {
@@ -313,10 +366,14 @@ internal static class CampaignFiles {
     }
 
     internal static void Install() {
+#if HK_UNITY6
+        InstallSlotRouting();
+#endif
         On.GameManager.SaveGame_int_Action1 += Save;
         ModHooks.BeforePlayerDeadHook += CancelContinue;
         UnityEngine.SceneManagement.SceneManager.activeSceneChanged += (_, next) => {
             if (next.name != "Menu_Title") return;
+            IsolateSlots();
             _slot = 0;
             _guest = false;
             _committed = null;
@@ -325,6 +382,7 @@ internal static class CampaignFiles {
     }
 
     internal static void Enter(int slot, CampaignSave record) {
+        IsolateSlots();
         var gm = global::GameManager.instance;
         _slot = slot;
         _id = record?.CampaignId ?? Guid.NewGuid();
@@ -343,6 +401,7 @@ internal static class CampaignFiles {
     }
 
     internal static void EnterGuest() {
+        IsolateSlots();
         var gm = global::GameManager.instance;
         _guest = true;
         gm.profileID = CoopSlot;

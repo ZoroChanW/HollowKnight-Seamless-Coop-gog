@@ -110,8 +110,9 @@ internal sealed class Report {
         var others = 0;
         var visited = 0;
         var found = new HashSet<string>();
-        foreach (var dir in new[] { mods }.Concat(Directory.EnumerateDirectories(mods).Take(96))) {
-            if (Path.GetFileName(dir).Equals("Disabled", StringComparison.OrdinalIgnoreCase)) continue;
+        // Scan the same active mod directories as ModLoader and Setup.
+        foreach (var dir in Directory.EnumerateDirectories(mods).Take(96)) {
+            if (Path.GetFileName(dir) == "Disabled") continue;
             NoLinks(dir);
             foreach (var file in Directory.EnumerateFiles(dir, "*.dll").Take(96)) {
                 if (++visited > 256) { output.AppendLine("mod-scan=limited"); return; }
@@ -206,7 +207,9 @@ internal sealed class Report {
             " last-update=" + LastOperation.Read(home, true));
         report.Samples = recent.Rows + previous.Rows;
         report.Exceptions = recent.Exceptions + previous.Exceptions;
-        output.AppendLine("Steam UTC HHmmss / quality and loss estimate in basis points / -1 = unavailable");
+        output.AppendLine("Steam UTC HHmmss / -1 = unavailable");
+        output.AppendLine("link local/remote = Steam delivery quality (0-10000, affected by ordering) / queueUs = estimated send wait (us)");
+        output.AppendLine("app native/dispatch/slow = peak receive wait / dispatch wait / frame interval (ms)");
         output.AppendLine("[current]\n" + recent.Summary());
         output.AppendLine("[previous]\n" + previous.Summary());
         report.Body = output.ToString();

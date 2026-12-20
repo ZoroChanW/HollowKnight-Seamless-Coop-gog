@@ -253,7 +253,8 @@ internal partial class UiManager : IUiManager {
 
         ModHooks.LanguageGetHook += (key, sheet, orig) => {
             if (key == "StartMultiplayerBtn" && sheet == "MainMenu") {
-                return Label("coopEntry");
+                var entry = Label("coopEntry");
+                return UpdateClient.Available ? entry + "  ·  " + UpdateHighlight() : entry;
             }
             
             if (key == "MODAL_PROGRESS" && sheet == "MainMenu" && _netClient.IsConnected) {
@@ -448,6 +449,7 @@ internal partial class UiManager : IUiManager {
 
         var startMultiBtn = btnParent.FindGameObjectInChildren("StartMultiplayerButton");
         if (startMultiBtn) {
+            _coopEntry = startMultiBtn.GetComponent<AutoLocalizeTextUI>();
             FixMultiplayerButtonNavigation(startMultiBtn);
             
             return;
@@ -466,9 +468,10 @@ internal partial class UiManager : IUiManager {
         startMultiBtn.name = "StartMultiplayerButton";
         startMultiBtn.transform.SetSiblingIndex(1);
 
-        var autoLocalize = startMultiBtn.GetComponent<AutoLocalizeTextUI>();
-        autoLocalize.textKey = "StartMultiplayerBtn";
-        autoLocalize.RefreshTextFromLocalization();
+        _coopEntry = startMultiBtn.GetComponent<AutoLocalizeTextUI>();
+        _coopEntry.textKey = "StartMultiplayerBtn";
+        _coopEntry.textField.supportRichText = true;
+        _coopEntry.RefreshTextFromLocalization();
 
         var eventTrigger = startMultiBtn.GetComponent<EventTrigger>();
         eventTrigger.triggers.Clear();
@@ -542,7 +545,7 @@ internal partial class UiManager : IUiManager {
                 }, out var button);
                 controls.Add(button);
             }).Build();
-        MenuLanguage.Bind(screen.gameObject);
+        MenuLanguage.Bind(screen.gameObject, direct || !UpdateClient.Enabled ? null : RefreshUpdateLabel);
         return screen;
     }
     

@@ -86,7 +86,17 @@ internal partial class UiManager {
     private int _noticeLanguage;
     private float _titleSince = -1;
     private MenuScreen _progressPage;
+    private AutoLocalizeTextUI _coopEntry;
     private MenuButton _updates;
+
+    private static string UpdateHighlight() => "<color=#FFDE69><b>" + Label("updateNew") + "</b></color>";
+
+    private void RefreshUpdateLabel() {
+        if (!_updates) return;
+        var text = _updates.GetComponentInChildren<Text>(true);
+        text.supportRichText = true;
+        text.text = UpdateClient.Available ? UpdateHighlight() : Label("updates");
+    }
 
     private bool AtTitle() => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Menu_Title" && GM && !GM.IsInSceneTransition &&
         _netClient.ConnectionStatus == ClientConnectionStatus.NotConnected &&
@@ -136,12 +146,11 @@ internal partial class UiManager {
             _announced = false;
         }
         var notice = _offer != null;
-        if (_updates && (UpdateClient.Available != notice || _updates.gameObject.activeInHierarchy)) {
-            var text = _updates.GetComponentInChildren<Text>(true);
-            var label = Label(notice ? "updateNew" : "updates");
-            if (text.text != label) text.text = label;
+        if (UpdateClient.Available != notice) {
+            UpdateClient.Available = notice;
+            if (_coopEntry) _coopEntry.RefreshTextFromLocalization();
+            RefreshUpdateLabel();
         }
-        UpdateClient.Available = notice;
         if (_work != null) {
             if (_progressPage && _jobMode == "fetch")
                 _progressPage.title.GetComponent<Text>().text = Label("updateFetching", _job.Percent);

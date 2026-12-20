@@ -1,0 +1,48 @@
+name: Bug report · 问题反馈
+description: Report a problem with gameplay, multiplayer, installation or updates. 反馈游戏、联机、安装或更新问题。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or Chinese is welcome. Do not post codes, addresses, names, saves or raw logs.
+        中英文均可。请勿公开房间码、地址、玩家名、存档或原始日志。
+        [Security reports · 安全问题](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/blob/main/SECURITY.md)
+  - type: input
+    id: versions
+    attributes:
+      label: Mod and game versions · 模组与游戏版本
+      placeholder: 0.5.0-rc.25 / Steam 1.5.12620
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Where did it happen? · 出现在哪一端？
+      options:
+        - Host · 房主
+        - Guest · 客机
+        - Multiple players · 多人
+        - Solo or offline · 单人或离线
+        - Setup or updater · 安装或更新
+        - Other or unknown · 其他或不确定
+    validations:
+      required: true
+  - type: input
+    id: session
+    attributes:
+      label: Session and location · 联机与位置
+      description: Connection method, player count, room or boss, other mods. 连接方式、人数、房间或 Boss、其他模组。
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce · 复现步骤
+      description: Include how often it happens. For updates, include the old and new versions. 说明出现频率。更新故障请写明新旧版本。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual results · 预期与实际结果
+      description: Describe any difference between players. 请注明各端看到的差异。
+    validations:
+      required: true

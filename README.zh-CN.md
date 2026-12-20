@@ -12,7 +12,7 @@
 
 > **找不到 Setup.exe？** 绿色 **Code → Download ZIP** 下载的是源码。请点上方安装包按钮。
 
-[安装或更新](#安装或更新) · [邀请朋友](#邀请朋友) · [本次更新](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/tag/v0.5.0-rc.25) · [文件校验](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.25/SHA256SUMS-0.5.0-rc.25.txt) · [反馈问题](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/issues/new) · [English](README.md)
+[安装或更新](#安装或更新) · [邀请朋友](#邀请朋友) · [本次更新](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/tag/v0.5.0-rc.25) · [文件校验](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.25/SHA256SUMS-0.5.0-rc.25.txt) · [反馈问题](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/issues/new/choose) · [English](README.md)
 
 **NOON** 制作的《空洞骑士》非官方联机模组。最多六名骑士可以一起推进战役，也可以分头探索、相约打 Boss。房主保存共同世界，每位玩家在该战役中保留自己的角色、装备和吉欧。
 
@@ -67,11 +67,13 @@
 - 全战役尚未完整验证。重大剧情选择前建议备份。多人高负载、其他模组、不同游戏版本和不同网络线路仍可能出现问题。
 - 跨房观战支持部分普通房间。梦境、过场和神殿等场景暂不支持，部分景物和 Boss 特效可能与实景有差异。
 - 收不到邀请时，先检查版本和 Steam 游戏内界面，再重新邀请。安装中断时保留备份，关闭游戏并重新运行安装程序。
-- 选择“无缝联机 → 帮助与反馈 → 保存诊断报告”。游戏无法启动时可打开 `Diagnostics.exe`。工具不会自动发送报告。请先查看 ZIP 中的 `report.txt`，再[提交问题](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/issues/new)，写明版本、房主或客机、联机方式、房间、复现步骤、预期和实际结果。公开反馈中请勿附带存档、原始日志、地址、房间码或身份信息。
+- 选择“无缝联机 → 帮助与反馈 → 保存诊断报告”。游戏无法启动时可打开 `Diagnostics.exe`。工具不会自动发送报告。请先查看 ZIP 中的 `report.txt`，再[提交问题](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/issues/new/choose)，写明版本、房主或客机、联机方式、房间、复现步骤、预期和实际结果。公开反馈中请勿附带存档、原始日志、地址、房间码或身份信息。
 
 ## 源码与鸣谢
 
 [构建说明](BUILD.md) · [公测说明](RELEASE.md) · [许可证](LICENSE) · [第三方鸣谢](THIRD_PARTY.md)
+
+[历次更新](CHANGELOG.zh-CN.md) · [参与开发](CONTRIBUTING.md#中文) · [安全问题](SECURITY.md)
 
 本项目基于 HKMP，适配了 SSMP 的传输实现，沿用 LGPL-2.1-or-later，并使用 HKMultiplayerMOD 和 Hollow Knight Modding API 的 MIT 许可成果。各组件保留原许可。《空洞骑士》归 Team Cherry 所有。本项目与 Team Cherry 和 Valve 无隶属关系。
 

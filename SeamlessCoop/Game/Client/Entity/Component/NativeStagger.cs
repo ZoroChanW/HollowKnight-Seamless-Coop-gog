@@ -1,4 +1,5 @@
 using System.Reflection;
+using Hkmp.Networking.Packet.Data;
 using HutongGames.PlayMaker;
 
 namespace Hkmp.Game.Client.Entity.Component;
@@ -8,38 +9,47 @@ namespace Hkmp.Game.Client.Entity.Component;
 // advance the FSM. Rounding a partial combo up could trigger a stun early.
 internal sealed class StaggerCount {
     private int _shown;
-    private int _population = 1;
+    private int _limit = 1;
     private decimal _carry;
 
-    public int Project(int count, int population, bool expired) {
+    public int Project(int count, int limit, bool expired) {
         if (expired) {
-            Reset(population);
+            Reset(limit);
             return 0;
         }
         if (count < _shown) _carry = 0;
-        var hits = (count + _carry) * population / _population;
-        // Exact boundaries can be one decimal ulp below an integer after
-        // repeated thirds. The supported roster is bounded to whole Knights.
-        _shown = (int)decimal.Floor(decimal.Round(hits, 12));
+        var hits = (count + _carry) * limit / _limit;
+        // At handover, the trailing integer rounds the carry to half a unit.
+        // Only snap boundaries within that error, never round a partial hit up.
+        var nearest = decimal.Round(hits);
+        if (System.Math.Abs(hits - nearest) <= (decimal)limit / (2L * Units * _limit) + 0.000000000001m)
+            hits = nearest;
+        _shown = (int)decimal.Floor(hits);
         _carry = hits - _shown;
-        _population = population;
+        _limit = limit;
         return _shown;
     }
 
-    // Exactly represent all combinations of the supported 1..4 and stress
-    // populations without transporting a rounded floating-point counter.
+    // Scale by each actual integer threshold. Hit and combo can round
+    // differently. Use the live native limit on both sides for Heavy Blow.
+    internal int Resize(int count, int native, int before, int after, bool expired) {
+        if (native <= 0) return Project(count, _limit, expired);
+        _limit = HealthScale.AtPercent(native, before);
+        return Project(count, HealthScale.AtPercent(native, after), expired);
+    }
+
     private const int Units = 232792560; // lcm(1..22)
     public int Remainder => (int)decimal.Round(_carry * Units);
 
-    public void Restore(int count, int population, int remainder) {
+    public void Restore(int count, int limit, int remainder) {
         _shown = count;
-        _population = population;
+        _limit = limit;
         _carry = remainder >= 0 && remainder < Units ? (decimal)remainder / Units : 0;
     }
 
-    public void Reset(int population) {
+    public void Reset(int limit) {
         _carry = _shown = 0;
-        _population = population;
+        _limit = limit;
     }
 }
 
@@ -51,15 +61,17 @@ internal sealed class NativeStagger {
         typeof(HealthManager).GetField("stunControlFSM", BindingFlags.NonPublic | BindingFlags.Instance);
 
     private readonly PlayMakerFSM _control;
-    private readonly FsmInt _hits, _combo, _stuns;
+    private readonly FsmInt _hits, _combo, _stuns, _hitLimit, _comboLimit;
     private int _lastStuns;
     private readonly StaggerCount _totalProgress = new(), _comboProgress = new();
-    private int _population = 1;
+    private int _scale = 100;
 
     private NativeStagger(PlayMakerFSM control, FsmInt hits, FsmInt combo) {
         _control = control;
         _hits = hits;
         _combo = combo;
+        _hitLimit = control.FsmVariables.FindFsmInt("Stun Hit Max");
+        _comboLimit = control.FsmVariables.FindFsmInt("Stun Combo");
         _stuns = control.FsmVariables.FindFsmInt("Stuns Total");
         _lastStuns = _stuns.Value;
     }
@@ -83,47 +95,51 @@ internal sealed class NativeStagger {
         fsm.FsmVariables.FindFsmInt("Combo Counter") != null &&
         fsm.FsmVariables.FindFsmInt("Stuns Total") != null;
 
-    internal bool Capture(int[] values, int population) {
-        Project(population);
+    internal bool Capture(int[] values, int scale) {
+        Project(scale);
         int offset = values.Length - Extra;
-        if (values[offset] == _population && values[offset + 1] == _totalProgress.Remainder &&
+        if (values[offset] == _scale && values[offset + 1] == _totalProgress.Remainder &&
             values[offset + 2] == _comboProgress.Remainder) return false;
-        values[offset] = _population;
+        values[offset] = _scale;
         values[offset + 1] = _totalProgress.Remainder;
         values[offset + 2] = _comboProgress.Remainder;
         return true;
     }
 
-    internal void Restore(int[] values, int population, string state) {
+    internal void Restore(int[] values, int scale, string state) {
         int offset = values.Length - Extra;
-        _population = values[offset] > 0 ? values[offset] : population;
+        var saved = values[offset];
+        // Existing campaign snapshots stored whole population counts.
+        _scale = saved is >= 1 and <= SessionPopulation.Capacity ? saved * 100 :
+            saved >= 100 && saved <= HealthScale.Percent(SessionPopulation.Capacity, SessionPopulation.MaxBossBonus)
+                ? saved : scale;
         _lastStuns = _stuns.Value;
-        _totalProgress.Restore(_hits.Value, _population, values[offset + 1]);
-        _comboProgress.Restore(_combo.Value, _population, values[offset + 2]);
-        Project(population, state);
+        _totalProgress.Restore(_hits.Value, _scale, values[offset + 1]);
+        _comboProgress.Restore(_combo.Value, _scale, values[offset + 2]);
+        Project(scale, state);
     }
 
-    internal void Project(int population, string previousState = null) {
+    internal void Project(int scale, string previousState = null) {
         if (!_control) return;
         if (_stuns.Value != _lastStuns) {
             _lastStuns = _stuns.Value;
-            _totalProgress.Reset(_population);
-            _comboProgress.Reset(_population);
+            _totalProgress.Reset(_scale);
+            _comboProgress.Reset(_scale);
         }
         // A partial hit can project to zero. Reset Counter may then write
         // zero again. Consult the native combo window, including on a replica
         // whose disabled controller stores its prior state in FsmSnapshot.
         var state = previousState ?? _control.ActiveStateName;
-        if (_population == population) {
+        if (_scale == scale) {
             if (state == "Idle") ResetCombo();
             return;
         }
-        _hits.Value = _totalProgress.Project(_hits.Value, population, false);
-        _combo.Value = _comboProgress.Project(_combo.Value, population, state is "Idle" or "Max Check");
-        _population = population;
+        _hits.Value = _totalProgress.Resize(_hits.Value, _hitLimit.Value, _scale, scale, false);
+        _combo.Value = _comboProgress.Resize(_combo.Value, _comboLimit.Value, _scale, scale, state is "Idle" or "Max Check");
+        _scale = scale;
     }
 
-    internal void ResetCombo() => _comboProgress.Reset(_population);
+    internal void ResetCombo() => _comboProgress.Reset(_scale);
 
     internal static bool IsCounter(string count, string limit) =>
         count == "Hits Total" && limit == "Stun Hit Max" ||

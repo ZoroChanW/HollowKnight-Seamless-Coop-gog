@@ -507,8 +507,11 @@ internal partial class ClientManager : IClientManager {
             _packetManager.RegisterClientUpdatePacketHandler<SpawnBaseline>(ClientUpdatePacketId.SpawnBaseline, OnRoomData);
             _packetManager.RegisterClientUpdatePacketHandler<SessionPopulation>(ClientUpdatePacketId.SessionPopulation, population => {
                 var updates = _netClient.UpdateManager;
-                if (updates.Population != null && population.Count > 0 && population.Revision > updates.Population.Revision)
-                    updates.Population = population;
+                if (updates.Population is not { } previous || population.Count <= 0 ||
+                    population.Revision <= previous.Revision) return;
+                updates.Population = population;
+                if (previous.BossBonus != population.BossBonus && !_localServer.Hosting)
+                    ServerSettingsChangedEvent?.Invoke(_serverSettings);
             });
             _packetManager.RegisterClientUpdatePacketHandler<VictoryRoster>(ClientUpdatePacketId.VictoryRoster, OnRoomData);
             _packetManager.RegisterClientUpdatePacketHandler<BossRoster>(ClientUpdatePacketId.BossRoster, OnRoomData);
@@ -754,9 +757,6 @@ internal partial class ClientManager : IClientManager {
 
         // Update the locally stored server settings
         _serverSettings.SetAllProperties(serverInfo.ServerSettingsUpdate.ServerSettings);
-        // Call the event that the settings were updated
-        ServerSettingsChangedEvent?.Invoke(serverInfo.ServerSettingsUpdate.ServerSettings);
-
         // Note whether full synchronisation is enabled
         _fullSynchronisation = serverInfo.FullSynchronisation;
         _netClient.UpdateManager.BeginConnection();
@@ -764,6 +764,7 @@ internal partial class ClientManager : IClientManager {
         _netClient.UpdateManager.HornetAdmission = _fullSynchronisation && serverInfo.HornetAdmission;
         _netClient.UpdateManager.DetachedFlight = _fullSynchronisation && serverInfo.DetachedFlight;
         _netClient.UpdateManager.Population = serverInfo.Population;
+        ServerSettingsChangedEvent?.Invoke(_serverSettings);
         _netClient.UpdateManager.BossRetry = _fullSynchronisation && serverInfo.BossRetry;
         _netClient.UpdateManager.BossTargeting = _fullSynchronisation && serverInfo.BossTargeting;
         _netClient.UpdateManager.BossParticipants = _fullSynchronisation && serverInfo.BossParticipants;

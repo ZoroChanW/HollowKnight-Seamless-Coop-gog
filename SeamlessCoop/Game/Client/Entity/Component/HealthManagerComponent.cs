@@ -61,8 +61,9 @@ internal class HealthManagerComponent : EntityComponent {
     private bool _levelResolved;
     private HealthProgress? _progress;
     private int _projectedHp;
-    private uint _populationRevision;
     private bool _encounterMember;
+    private readonly bool _bossPool;
+    private int Bonus(SessionPopulation population) => _bossPool ? population.BossBonus : 100;
     // Native integration also used by HKMultiplayerMOD EnemySync (MIT, THIRD_PARTY.md).
     private static readonly System.Reflection.FieldInfo BattleSceneField = typeof(HealthManager).GetField("battleScene",
         System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
@@ -70,7 +71,8 @@ internal class HealthManagerComponent : EntityComponent {
     internal static GameObject NativeBattle(HealthManager actor) => BattleSceneField.GetValue(actor) as GameObject;
 
     internal void SetEncounterMember(bool member) => _encounterMember = member;
-    internal int Maximum => _progress is { } p && _updates.Population is { } pop ? p.ScaledMaximum(pop.Count) : 0;
+    internal int Maximum => _progress is { } p && _updates.Population is { } pop
+        ? p.ScaledMaximum(pop.Count, Bonus(pop)) : 0;
 
     // Called at existing native health publication points, before the old projection is replaced.
     // HealthManager.Start selects the statue tier *after* scene registration.
@@ -99,7 +101,7 @@ internal class HealthManagerComponent : EntityComponent {
         var p = _progress ?? new HealthProgress(_nativeMaximum, _nativeMaximum, _nativeMaximum, _encounterMember);
         if (_progress == null || native.hp != _projectedHp) {
             int current = System.Math.Max(0, native.hp);
-            int maximum = _progress == null ? _nativeMaximum : p.ScaledMaximum(_lastPopulation);
+            int maximum = _progress == null ? _nativeMaximum : p.ScaledMaximum(_lastPopulation, _lastBonus);
             p = p with { Current = current, Maximum = System.Math.Max(maximum, current) };
         }
         _progress = p with { EncounterMember = _encounterMember };
@@ -108,12 +110,20 @@ internal class HealthManagerComponent : EntityComponent {
 
     private NativeStagger _stagger;
     private int _lastPopulation = 1;
+    private int _lastBonus = 100;
+    internal int AppliedStaggerScale => HealthScale.Percent(_lastPopulation, _lastBonus);
+    private int ScaleEncounter(int native) => HealthScale.AtPercent(native, AppliedStaggerScale);
+    private int ProjectCurrentPool() {
+        var population = _updates.Population;
+        return _progress.Value.Project(population.Count, Bonus(population));
+    }
+
     private void ApplyProjection(SessionPopulation population) {
         var p = _progress.Value;
-        if (!IsControlled) _stagger?.Project(population.Count);
         _lastPopulation = population.Count;
-        _populationRevision = population.Revision;
-        _projectedHp = p.Project(population.Count);
+        _lastBonus = Bonus(population);
+        if (!IsControlled) _stagger?.Project(AppliedStaggerScale);
+        _projectedHp = p.Project(population.Count, _lastBonus);
         if (_healthManager.Host) _healthManager.Host.hp = _projectedHp;
         if (_healthManager.Client) _healthManager.Client.hp = _projectedHp;
     }
@@ -129,9 +139,9 @@ internal class HealthManagerComponent : EntityComponent {
             part._updates.Population == null) return false;
         var stun = part._stagger ??= NativeStagger.Bind(actor);
         if (stun == null || !stun.Owns(action.Fsm)) return false;
-        stun.Project(part._lastPopulation);
+        stun.Project(part.AppliedStaggerScale);
         if (action.State.Name == "Max Check") stun.ResetCombo();
-        var threshold = HealthScale.Maximum(limit.Value, part._lastPopulation, true);
+        var threshold = part.ScaleEncounter(limit.Value);
         action.integer2 = new HutongGames.PlayMaker.FsmInt { Value = threshold };
         try { orig(action); }
         finally { action.integer2 = limit; }
@@ -143,8 +153,6 @@ internal class HealthManagerComponent : EntityComponent {
         _stagger ??= NativeStagger.Bind(_healthManager.Host);
         return _stagger != null && _stagger.Owns(fsm.Fsm) ? _stagger : null;
     }
-
-    internal int AppliedPopulation => _lastPopulation;
 
     // The game derives some cutoffs from a one-time GetHP (half health,
     // quarters, a summon percentage). Let it do the original integer maths
@@ -173,7 +181,7 @@ internal class HealthManagerComponent : EntityComponent {
 
         // A native SetHP can select a different pool in this very frame,
         // before the normal update refreshes _projectedHp (e.g. Grimm).
-        if (part._progress is { } pool && read.storeValue.Value == pool.Project(part._lastPopulation))
+        if (part._progress is { } pool && read.storeValue.Value == pool.Project(part._lastPopulation, part._lastBonus))
             read.storeValue.Value = pool.Project(1);
     }
 
@@ -226,7 +234,7 @@ internal class HealthManagerComponent : EntityComponent {
 
         // Only the simulated actor reads the wound. Do not replace the live FSM
         // variable, the authored threshold, or the output booleans/events.
-        var scaled = HealthScale.Maximum(threshold.Value, part._lastPopulation, true);
+        var scaled = part.ScaleEncounter(threshold.Value);
         var comparisonHp = health.hp;
         if (comparisonHp == scaled && comparisonHp == part._projectedHp && part._progress is { } wound)
             comparisonHp += wound.CompareToThreshold(threshold.Value);
@@ -273,7 +281,7 @@ internal class HealthManagerComponent : EntityComponent {
                     part._nativeMaximum, part._nativeMaximum, part._encounterMember);
                 part._progress = pool with { NativeMaximum = action.hp.Value };
             }
-            maximum = part._progress.Value.Project(part._updates.Population.Count);
+            maximum = part.ProjectCurrentPool();
             return true;
         }
 
@@ -286,11 +294,11 @@ internal class HealthManagerComponent : EntityComponent {
         if (part._encounterMember && action.Fsm.Name == "Set Rage" && action.State.Name == "Set" &&
             action.Fsm.Variables.FindFsmInt("HP Add") is { Value: > 0 } add &&
             action.Fsm.Variables.FindFsmInt("HP Max") is { Value: > 0 } cap) {
-            var limit = HealthScale.Maximum(cap.Value, part._lastPopulation, true);
-            var healed = System.Math.Min(limit, hp.hp + HealthScale.Maximum(add.Value, part._lastPopulation, true));
+            var limit = part.ScaleEncounter(cap.Value);
+            var healed = System.Math.Min(limit, hp.hp + part.ScaleEncounter(add.Value));
             part._nativeMaximum = cap.Value;
             part._progress = new HealthProgress(cap.Value, healed, limit, true);
-            maximum = part._progress.Value.Project(part._updates.Population.Count);
+            maximum = part.ProjectCurrentPool();
             return true;
         }
         if (part._encounterMember && BossRoster.Godhome(hp.gameObject.scene.name) &&
@@ -301,13 +309,13 @@ internal class HealthManagerComponent : EntityComponent {
             var next = action.hp.Value;
             part._nativeMaximum = next;
             part._progress = new HealthProgress(next, next, next, true);
-            maximum = part._progress.Value.Project(part._updates.Population.Count);
+            maximum = part.ProjectCurrentPool();
             return true;
         }
         if (part._encounterMember && action.Fsm.Name == "Phase Control" &&
             action.State.Name is "Set Phase 4" or "Hornet Cancel" &&
             action.hp.Value > 0 && string.IsNullOrEmpty(action.hp.Name)) {
-            maximum = HealthScale.Maximum(action.hp.Value, part._lastPopulation, true);
+            maximum = part.ScaleEncounter(action.hp.Value);
             return true;
         }
         if (string.IsNullOrEmpty(action.hp.Name)) {
@@ -324,7 +332,8 @@ internal class HealthManagerComponent : EntityComponent {
                 read.storeValue.Name == action.hp.Name && FSMUtility.GetSafe(read.target, read) == hp.gameObject))
                 return false;
         }
-        maximum = HealthScale.Maximum(part._nativeMaximum, part._updates.Population.Count, part._encounterMember);
+        var population = part._updates.Population;
+        maximum = HealthScale.PoolMaximum(part._nativeMaximum, population.Count, part._encounterMember, part.Bonus(population));
         return true;
     }
 
@@ -371,11 +380,12 @@ internal class HealthManagerComponent : EntityComponent {
         HostClientPair<GameObject> gameObject,
         HostClientPair<HealthManager> healthManager,
         bool syncHealth,
-        bool versionProtection, bool encounterMember
+        bool versionProtection, bool encounterMember, bool bossPool
     ) : base(netClient, entityId, gameObject) {
         _healthManager = healthManager;
         _nativeMaximum = gameObject.Host.GetComponent<ShadeBinding>() ? 0 : healthManager.Host.hp;
         _encounterMember = encounterMember;
+        _bossPool = bossPool;
         _updates = netClient.UpdateManager;
         _syncHealth = syncHealth;
         _versionProtection = versionProtection;
@@ -637,7 +647,8 @@ internal class HealthManagerComponent : EntityComponent {
     private void OnUpdate() {
         if (!_healthManager.Host || IsTerminal) return;
         if (_updates.Population is { } population && _progress is { } p &&
-            (_populationRevision != population.Revision || !IsControlled && p.EncounterMember != _encounterMember)) {
+            (_lastPopulation != population.Count || _lastBonus != Bonus(population) ||
+             !IsControlled && p.EncounterMember != _encounterMember)) {
             if (IsControlled) ApplyProjection(population);
             else if (_snapshot?.Returned != true) PublishHealth(false);
             else if (_healthManager.Host.hp == _projectedHp) {

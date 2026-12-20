@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Hkmp.Menu;
+using Hkmp.Networking.Packet.Data;
 using Modding.Converters;
 using Newtonsoft.Json;
 
@@ -9,6 +10,12 @@ namespace Hkmp.Game.Settings;
 /// Settings class that stores user preferences.
 /// </summary>
 internal class ModSettings {
+    private int _bossBonus = SessionPopulation.DefaultBossBonus;
+    public int BossBonus {
+        get => _bossBonus;
+        set => _bossBonus = SessionPopulation.ValidBonus(value);
+    }
+
     // Optional local overlay. Native and third-party HUDs are independent.
     public bool ShowBossHealthBars { get; set; }
     public string CloakColor { get; set; } = string.Empty;

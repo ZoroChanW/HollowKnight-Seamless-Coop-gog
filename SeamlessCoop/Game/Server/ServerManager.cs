@@ -65,10 +65,22 @@ internal abstract partial class ServerManager : IServerManager {
     protected readonly object _roomLock = new();
     private uint _membershipRevision;
 
-    // Called under _roomLock after registration or removal; room occupancy has no effect.
+    protected virtual int BossBonus => SessionPopulation.DefaultBossBonus;
+    internal bool Hosting => _netServer.IsStarted;
+
+    // Only the local host menu can change this preference. There is no guest request packet.
+    internal void RefreshBossBonus() {
+        lock (_roomLock) {
+            if (Hosting && FullSynchronisation && !_playerData.IsEmpty) PublishPopulation();
+        }
+    }
+
+    // Called under _roomLock after registration, removal or a host scaling change.
     private SessionPopulation PublishPopulation() {
         if (!FullSynchronisation) return null;
-        var population = new SessionPopulation { Count = _playerData.Count, Revision = checked(++_membershipRevision) };
+        var population = new SessionPopulation {
+            Count = _playerData.Count, Revision = checked(++_membershipRevision), BossBonus = BossBonus
+        };
         foreach (var peer in _playerData.Keys)
             _netServer.GetUpdateManagerForClient(peer)?.SetPopulation(population);
         return population;

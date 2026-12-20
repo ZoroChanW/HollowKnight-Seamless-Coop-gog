@@ -11,10 +11,10 @@ Run the following in PowerShell from the repository root. Set `$managed` to your
 ```powershell
 $managed = 'X:\your-game-folder\hollow_knight_Data\Managed'
 $pin = (Resolve-Path -LiteralPath 'tooling/player/github-update/pin.txt').Path
-dotnet build HKMP/HKMP.csproj -c Release -p:HollowKnightUnity6=true "-p:References=$managed" "-p:SeamlessUpdatePin=$pin" -p:RestoreLockedMode=true
+dotnet build SeamlessCoop/SeamlessCoop.csproj -c Release -p:HollowKnightUnity6=true "-p:References=$managed" "-p:SeamlessUpdatePin=$pin" -p:RestoreLockedMode=true
 ```
 
-The output is `HKMP/bin/Release/netstandard2.1/HKMP.dll`. BouncyCastle.Cryptography 2.5.1 is pinned. The build does not deploy. Omit the `$pin` line and the `SeamlessUpdatePin` argument for a local build with update checks disabled. This also works from the embedded `Source.zip`, which omits the release-specific metadata.
+The output is `SeamlessCoop/bin/Release/netstandard2.1/HKMP.dll`. BouncyCastle.Cryptography 2.5.1 is pinned. The build does not deploy. Omit the `$pin` line and the `SeamlessUpdatePin` argument for a local build with update checks disabled. The original [rc.25 source snapshot](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/tree/v0.5.0-rc.25) and the embedded `Source.zip` use `HKMP/HKMP.csproj`. When building the embedded copy, follow its own BUILD.txt. The assembly name remains HKMP.dll for compatibility with existing installs and plugins.
 
 For testing, close the game, retain the original module and substitute your build in the development installation's `Managed\Mods\SeamlessCoop` directory. Keep the platform and dependencies intact. Restore the original module before running Setup to verify or remove the installation. Test network changes with matching peers.
 
@@ -40,4 +40,4 @@ This compiles Setup, Diagnostics and the manual preparation executable into a ne
 - [BUILD.txt](BUILD.txt) is the build note included in Source.zip. Installation generates patched assemblies from local game files using [hk-modding/api](https://github.com/hk-modding/api/tree/468f579f25e63da2188f39fe5ece15c25d2854d7). Source inputs and compiler arguments for Setup and Diagnostics are in [package.py](tooling/player/package.py).
 - The optional scenery preparation utility is built from [prepare_views.py](tooling/player/prepare_views.py). See `view_reader` in package.py for the PyInstaller command, included DLL and excluded packages. Dependencies and versions are listed in BUILD.txt and [notices](docs/licenses). Generated local indices must stay private.
 - [Scoped repacker build](tooling/repacker/README.md) · [Third-party credits](THIRD_PARTY.md) · [LGPL 2.1](LICENSE). This fork modifies networking, progression, combat, saves, controls and presentation. HKMP and SSMP retain LGPL-2.1-or-later terms. Recipients may modify and rebuild those components under those terms. Game files and third-party art are outside that grant.
-- Both the Setup and Manual ZIPs include the same `Source.zip` (SHA-256 `009c407d96599dc89640849c21da692d0a7264dc3f12b4c8ce43d443d95eac49`). This repository adds public documentation, notices, the repacker patch, Setup manifest, updater metadata and optional build helper. The compiled source, lockfiles and project inputs match that archive.
+- Both the Setup and Manual ZIPs include the same `Source.zip` (SHA-256 `009c407d96599dc89640849c21da692d0a7264dc3f12b4c8ce43d443d95eac49`). This repository adds public documentation, notices, the repacker patch, Setup manifest, updater metadata and optional build helper. On main the client project moved to SeamlessCoop/SeamlessCoop.csproj. The C# sources, project contents and lockfiles are unchanged. The public tool paths and documentation follow the new layout.

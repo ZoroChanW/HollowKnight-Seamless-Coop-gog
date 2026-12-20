@@ -1,16 +1,29 @@
-# Hollow Knight Seamless Co-op
+<h1 align="center">Hollow Knight Seamless Co-op<br>空洞骑士无缝联机</h1>
 
-[简体中文](README.zh-CN.md) · [Public Beta 0.5.0-rc.25](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/tag/v0.5.0-rc.25) · 20 December 2026 · [Report a bug](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/issues/new)
+<p align="center">
+  <a href="https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.25/SeamlessCoop-Setup-0.5.0-rc.25.zip"><img src="docs/download.svg" width="480" alt="下载完整安装包 · Download Setup for Windows x64 (ZIP)"></a>
+</p>
 
-**[Download Setup for Windows x64](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.25/SeamlessCoop-Setup-0.5.0-rc.25.zip)** · [SHA-256 checksums](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.25/SHA256SUMS-0.5.0-rc.25.txt) · [What's new](RELEASE.md)
+<p align="center">
+  <strong><a href="https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.25/SeamlessCoop-Setup-0.5.0-rc.25.zip">公测版 0.5.0-rc.25 · 下载 ZIP / Download</a></strong>
+</p>
 
-**Coming from rc.24?** Download the full Setup ZIP, run the new `Setup.exe` once and choose **Update** in the same game folder. Continue with your existing co-op saves. This step adds the in-game updater.
+**2–6 人联机**　关闭游戏，完整解压，运行 `Setup.exe`，从 Steam 启动。 [中文安装与联机指南](README.zh-CN.md)
+
+**2–6 players**　Close the game, extract all files, run `Setup.exe`, then launch from Steam. [Installation guide](#install-or-update)
+
+> **找不到 Setup.exe？** 绿色 **Code → Download ZIP** 下载的是源码。请点上方安装包按钮。<br>
+> **Missing Setup.exe?** The green **Code → Download ZIP** gives you source code. Use the Setup button above.
+
+[What's new](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/tag/v0.5.0-rc.25) · [SHA-256](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.25/SHA256SUMS-0.5.0-rc.25.txt) · [Report a bug](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/issues/new)
 
 Play the original **Hollow Knight** with up to six Knights. Split up to explore, then regroup for a boss. The host keeps the world. Each player keeps their own character, equipment and Geo in that campaign. This unofficial mod is by **NOON**.
 
 Everyone needs their own copy of **Steam Hollow Knight 1.5.12620**, Windows x64, .NET Framework 4.7.2 or newer and the same mod version.
 
 ## Install or update
+
+**Coming from rc.24?** Download the full Setup ZIP, run the new `Setup.exe` once and choose **Update** in the same game folder. Continue with your existing co-op saves. This step adds the in-game updater.
 
 1. Close the game and any mod managers. Wait for Steam Cloud to finish. If it reports a conflict, keep both copies and resolve it first. [Back up each player's co-op profile](#saves-and-privacy).
 2. Extract the **entire Setup ZIP** outside the game folder. Run the new `Setup.exe` and confirm the game folder. Choose **Install** for a new installation or **Update** for an existing one.
@@ -19,7 +32,12 @@ Everyone needs their own copy of **Steam Hollow Knight 1.5.12620**, Windows x64,
 
 Setup supplies the matching runtime. If it flags an existing API, restore the supported stock files with the manager that installed it. Never overwrite a conflict or run two multiplayer mods together. No Steam launch options or separate Windows account are needed.
 
+<details>
+<summary>Advanced · Manual installation</summary>
+
 **[Manual ZIP](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.25/SeamlessCoop-Manual-0.5.0-rc.25.zip)** — For a new manual installation, run `Platform\Setup.exe` → **Prepare**, then copy the adjacent `SeamlessCoop` folder into `hollow_knight_Data\Managed\Mods`. Pick one installation method. Copying the DLL alone skips save isolation. Files beginning with `Update-` are for the in-game updater. GitHub's source archives are for developers.
+
+</details>
 
 ## Future updates
 
@@ -59,3 +77,5 @@ If you select a custom skin, supported PNG sheets can be sent to requesting team
 [Build instructions](BUILD.md) · [Release notes](RELEASE.md) · [License](LICENSE) · [Third-party notices](THIRD_PARTY.md)
 
 A modified HKMP fork with SSMP transport adaptations (LGPL-2.1-or-later), MIT-licensed work from HKMultiplayerMOD and the Hollow Knight Modding API. Individual components retain their licenses. Hollow Knight belongs to Team Cherry. This independent project is unaffiliated with Team Cherry or Valve.
+
+**Help NOON heal up** · [Patreon](https://www.patreon.com/cw/NOONZ666/membership) · [爱发电](https://ifdian.net/a/NOONZ666)

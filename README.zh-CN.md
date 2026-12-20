@@ -1,16 +1,26 @@
-# 空洞骑士无缝联机
+<h1 align="center">Hollow Knight Seamless Co-op<br>空洞骑士无缝联机</h1>
 
-[English](README.md) · [公测版 0.5.0-rc.25](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/tag/v0.5.0-rc.25) · 2026 年 12 月 20 日 · [反馈问题](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/issues/new)
+<p align="center">
+  <a href="https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.25/SeamlessCoop-Setup-0.5.0-rc.25.zip"><img src="docs/download.svg" width="480" alt="下载完整安装包 · Download Setup for Windows x64 (ZIP)"></a>
+</p>
 
-**[下载 Windows 64 位完整安装包](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.25/SeamlessCoop-Setup-0.5.0-rc.25.zip)** · [SHA-256 校验清单](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.25/SHA256SUMS-0.5.0-rc.25.txt) · [本次更新](RELEASE.md)
+<p align="center">
+  <strong><a href="https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.25/SeamlessCoop-Setup-0.5.0-rc.25.zip">公测版 0.5.0-rc.25 · 下载 ZIP / Download</a></strong>
+</p>
 
-**从 rc.24 升级时，请先下载新版完整安装包。** 运行一次新版 `Setup.exe`，选中原游戏目录并点击“更新”。升级后沿用原联机存档，以后可以在游戏内检查更新。
+**2–6 人联机**　关闭游戏，完整解压，运行 `Setup.exe`，从 Steam 启动。所有人安装同一版即可。
+
+> **找不到 Setup.exe？** 绿色 **Code → Download ZIP** 下载的是源码。请点上方安装包按钮。
+
+[安装或更新](#安装或更新) · [邀请朋友](#邀请朋友) · [本次更新](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/tag/v0.5.0-rc.25) · [文件校验](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.25/SHA256SUMS-0.5.0-rc.25.txt) · [反馈问题](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/issues/new) · [English](README.md)
 
 **NOON** 制作的《空洞骑士》非官方联机模组。最多六名骑士可以一起推进战役，也可以分头探索、相约打 Boss。房主保存共同世界，每位玩家在该战役中保留自己的角色、装备和吉欧。
 
 每位玩家都需要自己的 **Steam 版《空洞骑士》1.5.12620**、64 位 Windows 和 .NET Framework 4.7.2 或更高版本。所有人请安装同一版模组。
 
 ## 安装或更新
+
+**从 rc.24 升级时，请先下载新版完整安装包。** 运行一次新版 `Setup.exe`，选中原游戏目录并点击“更新”。升级后沿用原联机存档，以后可以在游戏内检查更新。
 
 1. 关闭游戏和模组管理器，等 Steam 云同步完成。遇到云冲突请先保留两份数据并解决冲突。已有联机档案的玩家请先[各自备份](#存档和隐私)。
 2. 将 **Setup 压缩包完整解压**到游戏目录以外。运行新版 `Setup.exe`，核对游戏目录。首次安装选“安装”，已安装的选“更新”。
@@ -19,7 +29,12 @@
 
 安装包自带配套运行环境。若检测到其他模组 API 冲突，请用原管理器还原受支持的原版文件。不要强制覆盖或同时运行其他联机模组。无需修改 Steam 启动项、另建 Windows 账户或关闭云同步。
 
+<details>
+<summary>高级选项 · 手动安装</summary>
+
 **[手动安装包](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.25/SeamlessCoop-Manual-0.5.0-rc.25.zip)** 适合想自己放置模组文件的玩家。首次安装时，先运行 `Platform\Setup.exe` 并点击“准备环境”，再把同级的 `SeamlessCoop` 文件夹复制到 `hollow_knight_Data\Managed\Mods`。两种安装方式选一种即可。单独复制 DLL 会跳过存档隔离。以 `Update-` 开头的文件仅供游戏内更新器使用，GitHub 的 Source code 供开发者使用。
+
+</details>
 
 ## 后续更新
 
@@ -59,3 +74,5 @@
 [构建说明](BUILD.md) · [公测说明](RELEASE.md) · [许可证](LICENSE) · [第三方鸣谢](THIRD_PARTY.md)
 
 本项目基于 HKMP，适配了 SSMP 的传输实现，沿用 LGPL-2.1-or-later，并使用 HKMultiplayerMOD 和 Hollow Knight Modding API 的 MIT 许可成果。各组件保留原许可。《空洞骑士》归 Team Cherry 所有。本项目与 Team Cherry 和 Valve 无隶属关系。
+
+**帮助NOON回回血** · [Patreon](https://www.patreon.com/cw/NOONZ666/membership) · [爱发电](https://ifdian.net/a/NOONZ666)

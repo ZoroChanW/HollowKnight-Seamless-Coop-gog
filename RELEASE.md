@@ -1,12 +1,16 @@
-# Hollow Knight Seamless Co-op — Public Beta 0.5.0-rc.25
+# [⬇ 下载完整安装包 · Download Setup for Windows x64](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.25/SeamlessCoop-Setup-0.5.0-rc.25.zip)
 
-**[Install or update · 安装或更新](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.25/SeamlessCoop-Setup-0.5.0-rc.25.zip)** · [SHA-256](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.25/SHA256SUMS-0.5.0-rc.25.txt) · [English guide](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/blob/v0.5.0-rc.25/README.md) · [中文指南](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/blob/v0.5.0-rc.25/README.zh-CN.md)
+**公测版 0.5.0-rc.25 · Steam · 2–6 players · 30.6 MiB**
 
-**NOON · Windows x64 · Steam 1.5.12620 · 20 December 2026 · Pre-release**
+关闭游戏，完整解压，运行 `Setup.exe`，选“安装”或“更新”，再从 Steam 启动。<br>
+Close the game, extract the ZIP, run `Setup.exe`, choose **Install** or **Update**, then launch from Steam.
 
-**Already on rc.24?** Download the full Setup ZIP above once to get the in-game updater. Close the game, wait for Steam Cloud, then extract the entire ZIP outside the game folder. Run the new `Setup.exe` and choose **Update** for your existing game folder to keep playing your existing saves. New players choose **Install**. Everyone should use rc.25.
+**从 rc.24 升级**　请用上面的完整安装包更新一次，选原游戏目录即可保留联机存档并启用游戏内更新。<br>
+**Upgrading from rc.24?** Use this full Setup once in the same game folder to keep your co-op saves and enable the in-game updater.
 
-**从 rc.24 升级时，请下载上方完整安装包。** 这次升级会加上游戏内更新功能。关闭游戏，等 Steam 云同步完成，将整个压缩包解压到游戏目录以外。运行新版 `Setup.exe`，选中原游戏目录，点击“更新”即可沿用原存档。首次安装选“安装”。请全员升级到 rc.25。
+[中文指南](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/blob/main/README.zh-CN.md) · [English guide](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop#readme) · [SHA-256](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.25/SHA256SUMS-0.5.0-rc.25.txt)
+
+**NOON · Steam 1.5.12620 · 20 December 2026 · Pre-release**
 
 ## What's new · 本次更新
 

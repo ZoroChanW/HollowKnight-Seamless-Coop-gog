@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 84" width="480" height="84" role="img" aria-labelledby="title">
+  <title id="title">下载完整安装包 · Download Setup for Windows x64</title>
+  <rect x="1" y="1" width="478" height="82" rx="14" fill="#07584e" stroke="#39c5a1" stroke-width="2"/>
+  <g fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M42 22v25m-11-11 11 11 11-11M25 49v6q0 4 4 4h26q4 0 4-4v-6"/>
+    <path d="M82 18v48" stroke-width="1" stroke-opacity=".36"/>
+  </g>
+  <g text-anchor="middle" font-family="Segoe UI,Arial,Microsoft YaHei,PingFang SC,Noto Sans CJK SC,sans-serif">
+    <text x="281" y="38" fill="#fff" font-size="22" font-weight="700">下载完整安装包 · Download Setup</text>
+    <text x="281" y="63" fill="#c9ffeb" font-size="16" font-weight="500" letter-spacing=".5">Windows x64  ·  Steam  ·  ZIP</text>
+  </g>
+</svg>

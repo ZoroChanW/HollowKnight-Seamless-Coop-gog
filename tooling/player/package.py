@@ -46,11 +46,11 @@ def compile_setup(test, manual=False):
                           ['mscorlib', 'System', 'System.Core', 'System.Windows.Forms', 'System.Web.Extensions',
                            'System.Drawing', 'System.IO.Compression'])
         diagnostic.extend(['/out:' + str(FILES/'Diagnostics.exe'), '/resource:' + str(HERE/'setup.json') + ',labels',
-                           '/resource:' + str(ROOT/'HKMP/Resource/campaign-menu.json') + ',help',
+                           '/resource:' + str(ROOT/'SeamlessCoop/Resource/campaign-menu.json') + ',help',
                            ROOT/'tooling/steam_qualification/Collect.cs', HERE/'PlayerLanguage.cs', HERE/'GameFiles.cs',
-                           *sorted((ROOT/'HKMP/Support').glob('*.cs'))])
+                           *sorted((ROOT/'SeamlessCoop/Support').glob('*.cs'))])
         subprocess.run(diagnostic, cwd=ROOT, check=True, env=dict(os.environ, DOTNET_ROOT=str(SDK)))
-    command.extend(['/define:INSTALL_TOOL', ROOT/'HKMP/Support/LastOperation.cs', *sorted(HERE.glob('*.cs'))])
+    command.extend(['/define:INSTALL_TOOL', ROOT/'SeamlessCoop/Support/LastOperation.cs', *sorted(HERE.glob('*.cs'))])
     if test:
         command.extend(['/main:SeamlessCoop.Setup.Check', ROOT/'tests/phase5/Check.cs'])
     subprocess.run(command, check=True, cwd=ROOT, env=dict(os.environ, DOTNET_ROOT=str(SDK)))
@@ -160,7 +160,7 @@ def build():
         common[f'Guides/Readme-{language}.txt'] = guide
         checks[f'Qualification/Steam-{language}.txt'] = checklist
     sources = subprocess.check_output(['git', '-c', 'core.quotePath=false', 'ls-files', '-co', '--exclude-standard',
-                                       '--', 'HKMP', 'tooling/player', 'tooling/steam_qualification/Collect.cs',
+                                       '--', 'SeamlessCoop', 'tooling/player', 'tooling/steam_qualification/Collect.cs',
                                        'tooling/steam_qualification/package.py'], cwd=ROOT).decode().splitlines()
     with zipfile.ZipFile(OUT/'Source.zip', 'w') as src:
         emit(src, 'BUILD.txt', (HERE/'BUILD.txt').read_bytes())
@@ -170,7 +170,7 @@ def build():
             if any(key in name.lower() for key in ('privatekey', 'private-key', 'secret', 'credentials', 'policy.json', 'pin.txt')):
                 raise ValueError('Non-source material')
             if Path(name).suffix not in ('', '.csproj', '.cs', '.props', '.json', '.png', '.dat', '.md', '.py', '.txt'):
-                if not re.fullmatch(r'HKMP/Ui/Resources/Images/signal_(rally|heal|attack|question|tip)\.svg', name):
+                if not re.fullmatch(r'SeamlessCoop/Ui/Resources/Images/signal_(rally|heal|attack|question|tip)\.svg', name):
                     raise ValueError(name)
             content = (ROOT/name).read_bytes()
             if (ROOT/name).is_symlink() or any(line.startswith(b'-----BEGIN ') and b'PRIVATE KEY' in line

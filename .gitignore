@@ -5,8 +5,8 @@
 .local/
 .vs/
 .idea/
-HKMP/LocalBuildProperties.props
-HKMP/lib/
+SeamlessCoop/LocalBuildProperties.props
+SeamlessCoop/lib/
 *.dll
 *.exe
 *.pdb

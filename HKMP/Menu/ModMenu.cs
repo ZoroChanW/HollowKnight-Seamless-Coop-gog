@@ -59,8 +59,8 @@ internal class ModMenu {
     public MenuScreen CreateMenu(MenuScreen modListMenu) {
         var builder = MenuUtils.CreateMenuBuilderWithBackButton(Label("productTitle"), modListMenu, out var back);
         MenuScreen updates = null;
-        MenuButton hosting = null, knockback = null, catchUp = null;
-        builder.AddContent(RegularGridLayout.CreateVerticalLayout(128f), c => {
+        MenuButton hosting = null, knockback = null, catchUp = null, travel = null;
+        builder.AddContent(RegularGridLayout.CreateVerticalLayout(106f), c => {
             void Page(string name, string key, Func<MenuScreen> screen, out MenuButton button) =>
                 c.AddMenuButton(name, new MenuButtonConfig {
                     Label = Label(key),
@@ -73,7 +73,7 @@ internal class ModMenu {
             Page("Appearance", "appearance", () => _appearanceMenu, out _);
             if (UpdateClient.Enabled) Page("Updates", "updates", () => updates, out _);
             Page("Server Settings", "serverTitle", () => _serverSettingsMenu, out hosting);
-            // These two are campaign transactions. Never edit a template or
+            // These are campaign transactions. Never edit a template or
             // present a requested value as committed before the host replies.
             c.AddMenuButton("FriendlyKnockback", new MenuButtonConfig {
                 SubmitAction = _ => ToggleKnockback(),
@@ -83,6 +83,10 @@ internal class ModMenu {
                 SubmitAction = _ => ToggleCatchUp(),
                 CancelAction = _ => UIManager.instance.UIGoToDynamicMenu(modListMenu)
             }, out catchUp);
+            c.AddMenuButton("PartnerTravel", new MenuButtonConfig {
+                SubmitAction = _ => KnightCombat.Instance.ToggleTravel(),
+                CancelAction = _ => UIManager.instance.UIGoToDynamicMenu(modListMenu)
+            }, out travel);
         });
         _hkmpMenu = builder.Build();
         if (UpdateClient.Enabled) {
@@ -113,7 +117,7 @@ internal class ModMenu {
                 screen == _serverSettingsMenu ? refreshRules :
                 screen == _spectatorBindingsMenu ? refreshButtons : screen == _signalMenu ? refreshSignals : null);
         }
-        _hkmpMenu.gameObject.AddComponent<CampaignOptions>().Bind(hosting, knockback, catchUp, back);
+        _hkmpMenu.gameObject.AddComponent<CampaignOptions>().Bind(hosting, knockback, catchUp, travel, back);
         return _hkmpMenu;
     }
 
@@ -144,10 +148,11 @@ internal class ModMenu {
     private MenuScreen CreateClientSettingsMenu() {
         var builder = MenuUtils.CreateMenuBuilderWithBackButton(Label("clientTitle"), _hkmpMenu, out _);
         var mine = _modSettings;
-        builder.AddContent(RegularGridLayout.CreateVerticalLayout(100f), c => {
+        builder.AddContent(RegularGridLayout.CreateVerticalLayout(89f), c => {
             Toggle(c, nameof(mine.DisplayPing), "showPing", () => mine.DisplayPing, on => mine.DisplayPing = on);
             Toggle(c, nameof(mine.ShowBossHealthBars), "bossBars", () => mine.ShowBossHealthBars,
                 _clientManager.ShowBossBars, "bossBarsHelp");
+            Toggle(c, nameof(mine.SelfMarker), "selfMarker", () => mine.SelfMarker, on => mine.SelfMarker = on);
             Toggle(c, nameof(mine.TeammateArrows), "teammateArrows", () => mine.TeammateArrows, on => mine.TeammateArrows = on);
             c.AddMenuButton("Signals", new MenuButtonConfig {
                 Label = Label("signals"),
@@ -433,12 +438,13 @@ internal class ModMenu {
 // The Modding API builds menus once at the title screen. Read the current
 // campaign only while its menu is visible, including reconnects and host replies.
 internal sealed class CampaignOptions : MonoBehaviour {
-    private MenuButton _before, _push, _catchUp, _back;
-    private Text _mode, _allowed;
-    private (int Language, int Mode, int Allowed, bool PushHost, bool MatchHost)? _shown;
+    private MenuButton _before, _push, _catchUp, _travel, _back;
+    private Text _mode, _allowed, _travelLabel;
+    private (int Language, int Mode, int Allowed, bool? Travel, bool PushHost, bool MatchHost)? _shown;
 
-    internal void Bind(MenuButton before, MenuButton push, MenuButton catchUp, MenuButton back) {
-        (_before, _push, _catchUp, _back) = (before, push, catchUp, back);
+    internal void Bind(MenuButton before, MenuButton push, MenuButton catchUp, MenuButton travel, MenuButton back) {
+        (_before, _push, _catchUp, _travel, _back) = (before, push, catchUp, travel, back);
+        _travelLabel = travel.transform.Find("Label").GetComponent<Text>();
         _mode = push.transform.Find("Label").GetComponent<Text>();
         _allowed = catchUp.transform.Find("Label").GetComponent<Text>();
         Refresh();
@@ -457,7 +463,7 @@ internal sealed class CampaignOptions : MonoBehaviour {
         var allowed = match == null ? -1 : match.Allowed ? 1 : 0;
         var canPush = combat.Supported && combat.Host;
         var canMatch = match?.Host == true;
-        var state = (Locale, mode, allowed, canPush, canMatch);
+        var state = (Locale, mode, allowed, combat.TravelEnabled, canPush, canMatch);
         if (_shown == state) return;
         _shown = state;
         _mode.text = Label(mode switch {
@@ -469,12 +475,18 @@ internal sealed class CampaignOptions : MonoBehaviour {
         _allowed.color = canMatch ? Color.white : muted;
         _push.interactable = canPush;
         _catchUp.interactable = canMatch;
+        _travelLabel.text = Label(combat.TravelEnabled switch {
+            true => "travelOn", false => "travelOff", _ => "travelOffline"
+        });
+        _travel.interactable = canPush && combat.TravelEnabled.HasValue;
+        _travelLabel.color = _travel.interactable ? Color.white : muted;
 
         // Guests can see the host's choices. Keep disabled rows out of the
         // explicit keyboard/controller chain without moving the other rows.
         Selectable previous = _before;
         if (canPush) Link(_push);
         if (canMatch) Link(_catchUp);
+        if (_travel.interactable) Link(_travel);
         Link(_back);
         void Link(Selectable next) {
             ModMenu.Link(previous, next);

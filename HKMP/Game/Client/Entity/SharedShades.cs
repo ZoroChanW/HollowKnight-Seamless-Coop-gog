@@ -24,6 +24,18 @@ internal sealed class SharedShades {
     private readonly Dictionary<ushort, Entity> _actors = new();
     private uint _revision, _generation, _sequence;
     private bool _ready;
+    private Entity _own;
+    private readonly HashSet<Entity> _nearby = new();
+
+    internal bool Multiple => _actors.Count > 1;
+    internal Transform OwnBody {
+        get {
+            if (!_ready || _own == null) return null;
+            var body = _own.Object.Host;
+            if (!body || !body.activeInHierarchy) body = _own.Object.Client;
+            return body && body.activeInHierarchy ? body.transform : null;
+        }
+    }
     private uint _pendingGeneration;
     private int _wallet;
     private Coroutine _recovery;
@@ -41,6 +53,7 @@ internal sealed class SharedShades {
     internal void Register() {
         if (!_net.ShadeRecovery) return;
         _generation = _revision = _sequence = 0;
+        CustomHooks.TransitionToAudioSnapshotFromFsmAction += ObserveMusic;
         Loot.Register();
         Purchase.Register();
         On.SceneManager.Start += NativeSceneStart;
@@ -52,6 +65,8 @@ internal sealed class SharedShades {
     }
 
     internal void Unregister() {
+        CustomHooks.TransitionToAudioSnapshotFromFsmAction -= ObserveMusic;
+        _nearby.Clear();
         Loot.Unregister();
         Purchase.Unregister();
         Gifts.Detach();
@@ -143,7 +158,7 @@ internal sealed class SharedShades {
         orig(action);
     }
 
-    internal void LeaveRoom() { _actors.Clear(); _summoner = null; _ready = false; }
+    internal void LeaveRoom() { _own = null; _nearby.Clear(); _actors.Clear(); _summoner = null; _ready = false; }
 
     internal void Apply(ShadeRoster roster) {
         if (!_net.ShadeRecovery || roster.Revision <= _revision) return;
@@ -158,31 +173,53 @@ internal sealed class SharedShades {
         foreach (var old in _actors.Keys.Where(id => roster.Actors.All(a => a.Id != id)).ToArray()) {
             var actor = _actors[old];
             _actors.Remove(old);
-            var music = NearbyMusic(actor);
-            if (music && !_actors.Values.Any(other => NearbyMusic(other))) music.SendEvent("EXIT");
+            RestoreMusic(actor);
             // Destroy runs at frame end. Retiring a generation must also
             // close its body and every active child attack immediately.
             if (actor.Object.Host) actor.Object.Host.SetActive(false);
             if (actor.Object.Client) actor.Object.Client.SetActive(false);
             _entities.RetireShade(actor);
         }
-        foreach (var actor in roster.Actors) if (!_actors.ContainsKey(actor.Id)) Spawn(actor);
+        _own = null;
+        foreach (var actor in roster.Actors) {
+            if (!_actors.ContainsKey(actor.Id)) Spawn(actor);
+            if (actor.Owner == roster.Owner && actor.Generation == _generation) _actors.TryGetValue(actor.Id, out _own);
+        }
         if (roster.Pending && roster.OwnerGeneration == _generation && _pendingGeneration != _generation) {
             _pendingGeneration = _generation;
             _recovery = MonoBehaviourUtil.Instance.StartCoroutine(Recover(_generation));
         }
     }
 
-    // Adapted from HKMultiplayerMOD ShadeSync.RestoreMusic (ffb6244, MIT).
-    // A replica, replacement or Jiji move can vanish without running Killed.
-    // The last nearby Shade's native EXIT -> Return restores the same Away
-    // snapshot without a second death, a private payout or a global FSM scan.
-    private static PlayMakerFSM NearbyMusic(Entity actor) {
+    // Remember actual local mixer transitions across host/replica swaps. A terminal
+    // snapshot can disable the child before its roster removal, losing its EXIT.
+    private void ObserveMusic(Actions.TransitionToAudioSnapshot action) {
+        if (action.Fsm.Name is not ("Music Control" or "Shade Control")) return;
+        var actor = action.Fsm.GameObject.GetComponentInParent<ShadeBinding>()?.Entity;
+        if (actor == null) return;
+        if (action.State.Name == "Shade") _nearby.Add(actor);
+        else if (action.State.Name is "Return" or "Killed") _nearby.Remove(actor);
+    }
+
+    // Adapted from HKMultiplayerMOD ShadeSync.RestoreMusic (09e8ae3, MIT).
+    // Preserve the native mixer and fade without replaying death or paying Geo.
+    private void RestoreMusic(Entity actor) {
+        if (!_nearby.Remove(actor) || _nearby.Count != 0) return;
         var body = actor.Object.Host;
-        if (!body || !body.activeInHierarchy) body = actor.Object.Client;
-        if (!body || !body.activeInHierarchy) return null;
+        if (!body || !body.activeInHierarchy && actor.Object.Client) body = actor.Object.Client;
+        if (!body) return;
         var music = body.transform.Find("Music Control")?.GetComponent<PlayMakerFSM>();
-        return music && music.isActiveAndEnabled && music.ActiveStateName == "Shade" ? music : null;
+        if (music && music.isActiveAndEnabled && music.ActiveStateName == "Shade") {
+            music.SendEvent("EXIT");
+            return;
+        }
+        var control = FSMUtility.LocateFSM(body, "Shade Control");
+        var away = control?.FsmStates.FirstOrDefault(s => s.Name == "Killed")?.Actions
+            .OfType<Actions.TransitionToAudioSnapshot>().FirstOrDefault();
+        if (away?.snapshot.Value is UnityEngine.Audio.AudioMixerSnapshot snapshot) {
+            snapshot.TransitionTo(away.transitionTime.Value);
+            Logger.Info("[T29] restored native Shade mixer after replica retirement");
+        }
     }
 
     // The native Slash child stays visible in Slash Box after the polygon

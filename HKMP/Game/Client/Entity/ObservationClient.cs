@@ -82,6 +82,7 @@ internal sealed class ObservationClient : ClientAddon {
         _movingRoots = Array.Empty<Rigidbody2D>();
         _sent = null;
         _slashes = null;
+        _halo = null;
     }
 
     internal void Publish(IEnumerable<ClientPlayerData> players, EntityManager manager) {
@@ -175,7 +176,7 @@ internal sealed class ObservationClient : ClientAddon {
     private BinaryReader Open(string name) {
         using var file = new BinaryReader(File.OpenRead(IndexPath));
         if (_index.Count == 0) {
-            if (file.ReadUInt32() != 0x3132324d) throw new InvalidDataException();
+            if (file.ReadUInt32() is not (0x3132324d or 0x3232324d)) throw new InvalidDataException();
             var count = file.ReadInt32();
             if (count is < 1 or > 2048) throw new InvalidDataException();
             for (var i = 0; i < count; i++) {
@@ -199,7 +200,8 @@ internal sealed class ObservationClient : ClientAddon {
     private sealed class SceneArt {
         internal GameObject Root;
         internal MeshFilter Knight, Slash;
-        internal SpriteRenderer Shadow;
+        internal SpriteRenderer Shadow, Glow, Halo;
+        internal Color? LampColor;
         internal readonly MeshFilter[] Actors = new MeshFilter[5];
         internal readonly Dictionary<uint, List<(Transform,Vector2)>> Motion = new();
     }
@@ -216,6 +218,7 @@ internal sealed class ObservationClient : ClientAddon {
     }
 
     private tk2dBaseSprite[] _slashes;
+    private SpriteRenderer _halo;
 
     private static MeshFilter Part(GameObject root, string name) {
         var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
@@ -368,13 +371,23 @@ internal sealed class ObservationClient : ClientAddon {
                 slice.Restart();
             }
         }
+        // The original cache ends at the last mesh. Current installations
+        // also carry this room's authored SceneManager.heroLightColor.
+        if (input.BaseStream.Length - input.BaseStream.Position == 16)
+            art.LampColor = new Color(Scalar(input), Scalar(input), Scalar(input), Scalar(input));
         art.Knight = Part(art.Root, "Knight view");
         for (int i=0; i<art.Actors.Length; i++) art.Actors[i] = Part(art.Root, "Actor view");
-        var light = new GameObject("Native vignette", typeof(SpriteRenderer)) { layer = 30 };
-        light.transform.SetParent(art.Root.transform, false);
-        art.Shadow = light.GetComponent<SpriteRenderer>();
+        SpriteRenderer Light(string name) {
+            var go = new GameObject(name, typeof(SpriteRenderer)) { layer = 30 };
+            go.transform.SetParent(art.Root.transform, false);
+            var renderer = go.GetComponent<SpriteRenderer>();
+            renderer.enabled = false;
+            return renderer;
+        }
+        art.Shadow = Light("Native vignette");
         art.Shadow.sortingOrder = 90;
-        art.Shadow.enabled = false;
+        art.Glow = Light("Knight light");
+        art.Halo = Light("Knight halo");
         art.Slash = Part(art.Root, "Nail view");
     }
 
@@ -573,12 +586,29 @@ internal sealed class ObservationClient : ClientAddon {
         var cameraPosition = new Vector3(Scalar(reader), Scalar(reader), Scalar(reader));
         var alpha = Scalar(reader);
         var scale = new Vector3(Scalar(reader), Scalar(reader), 1);
+        // Mirror only the art of the native light. No Knight behaviours,
+        // colliders, camera volumes or lighting controllers in the read-only view.
+        var at = scene.Knight.transform.localPosition;
+        if (!_halo) _halo = BossSpectator.Halo(hero);
+        void Mirror(SpriteRenderer source, SpriteRenderer copy, Color? color) {
+            copy.enabled = source && source.sprite && source.enabled && source.gameObject.activeInHierarchy;
+            if (!copy.enabled) return;
+            copy.sprite = source.sprite;
+            copy.sharedMaterial = source.sharedMaterial;
+            copy.color = color ?? source.color;
+            copy.sortingLayerID = source.sortingLayerID;
+            copy.sortingOrder = source.sortingOrder;
+            copy.transform.localScale = source.transform.lossyScale;
+            copy.transform.localPosition = at + source.transform.position - hero.transform.position;
+        }
+        Mirror(hero.heroLight, scene.Glow, scene.LampColor);
+        Mirror(_halo, scene.Halo, null);
         scene.Shadow.enabled = alpha > 0 && hero.vignette && hero.vignette.sprite;
         if (scene.Shadow.enabled) {
             scene.Shadow.sprite = hero.vignette.sprite;
             scene.Shadow.color = new Color(0,0,0,alpha);
             scene.Shadow.transform.localScale = scale;
-            scene.Shadow.transform.localPosition = scene.Knight.transform.localPosition + Vector3.back * 2;
+            scene.Shadow.transform.localPosition = at + hero.vignette.transform.position - hero.transform.position;
         }
         var count = reader.ReadByte();
         if (count > 5) return false;

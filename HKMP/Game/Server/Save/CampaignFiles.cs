@@ -22,6 +22,7 @@ internal sealed class CampaignSave {
     public int CampaignSlot { get; set; }
     public string CampaignOwner { get; set; }
     public bool AllowMatchHost { get; set; }
+    public bool AllowPartnerTravel { get; set; }
     public byte FriendlyKnockback { get; set; }
     public SaveGameData Native { get; set; }
     public ModSaveFile Members { get; set; }

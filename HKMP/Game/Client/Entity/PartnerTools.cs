@@ -199,7 +199,7 @@ internal sealed partial class PartnerTools {
                 manager.Hazards.Update(manager.LocalRoom, players, _send);
         }
         UpdateDialogue();
-        UpdateCues(hero, gm);
+        UpdateCues(hero, gm, manager.Shades);
         var now = Time.unscaledTime;
         if (now < _nextSample) return;
         _nextSample = now + .25f;

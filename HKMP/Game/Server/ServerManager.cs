@@ -2052,6 +2052,8 @@ internal abstract partial class ServerManager : IServerManager {
         _encounters.Clear();
         _arenaLives.Clear();
         _bouts.Clear();
+        _travel.Clear();
+        _travelRevision = 0;
         _leasedArenaClears.Clear();
         _shadeSlots.Clear();
     }

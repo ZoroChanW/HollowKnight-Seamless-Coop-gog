@@ -1,29 +1,43 @@
 # 空洞骑士无缝联机
 
-[English](README.md) · [公测版 0.5.0-rc.24](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/tag/v0.5.0-rc.24) · [反馈问题](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/issues/new)
+[English](README.md) · [公测版 0.5.0-rc.25](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/tag/v0.5.0-rc.25) · 2026 年 12 月 20 日 · [反馈问题](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/issues/new)
+
+**[下载 Windows 64 位完整安装包](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.25/SeamlessCoop-Setup-0.5.0-rc.25.zip)** · [SHA-256 校验清单](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.25/SHA256SUMS-0.5.0-rc.25.txt) · [本次更新](RELEASE.md)
+
+**从 rc.24 升级时，请先下载新版完整安装包。** 运行一次新版 `Setup.exe`，选中原游戏目录并点击“更新”。升级后沿用原联机存档，以后可以在游戏内检查更新。
 
 **NOON** 制作的《空洞骑士》非官方联机模组。最多六名骑士可以一起推进战役，也可以分头探索、相约打 Boss。房主保存共同世界，每位玩家在该战役中保留自己的角色、装备和吉欧。
 
-**适用环境为 64 位 Windows、Steam 原版 1.5.12620 和 .NET Framework 4.7.2 或更高版本。** 每人都要有自己的游戏并安装同一版模组。公测期间建议每人定期备份。
+每位玩家都需要自己的 **Steam 版《空洞骑士》1.5.12620**、64 位 Windows 和 .NET Framework 4.7.2 或更高版本。所有人请安装同一版模组。
 
-## 安装
+## 安装或更新
 
-1. [下载安装包](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.24/SeamlessCoop-Setup-0.5.0-rc.24.zip)，可对照 [SHA-256 清单](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.24/SHA256SUMS-0.5.0-rc.24.txt) 核验。普通玩家选 Setup，GitHub 的 Source code 供开发者使用。
-2. 关闭游戏和模组管理器，等 Steam 云同步完成。遇到云冲突请先保留两份数据并解决冲突。
-3. 将整个压缩包解压到游戏目录以外，打开 `Setup.exe`，核对目录，点击**安装**。首次建立本机场景索引可能要几分钟。完成后从 Steam 正常启动，在标题画面核对版本。
-4. 保留解压目录和游戏目录里的 `SeamlessCoop-Backup`。更新时下载新版完整包并选择**更新**。想回原版时选择**卸载**。本版未开启在线更新。
+1. 关闭游戏和模组管理器，等 Steam 云同步完成。遇到云冲突请先保留两份数据并解决冲突。已有联机档案的玩家请先[各自备份](#存档和隐私)。
+2. 将 **Setup 压缩包完整解压**到游戏目录以外。运行新版 `Setup.exe`，核对游戏目录。首次安装选“安装”，已安装的选“更新”。
+3. 建立本机场景索引可能要几分钟。完成后从 Steam 启动，在标题画面核对版本号 **0.5.0-rc.25**。
+4. 保留解压目录和游戏目录里的 `SeamlessCoop-Backup`。想回到原版时，在安装程序中选择“卸载”。
 
 安装包自带配套运行环境。若检测到其他模组 API 冲突，请用原管理器还原受支持的原版文件。不要强制覆盖或同时运行其他联机模组。无需修改 Steam 启动项、另建 Windows 账户或关闭云同步。
 
-**手动安装**只选 Manual 包。先运行 `Platform\Setup.exe` 并点击“准备环境”，再把压缩包中的 `SeamlessCoop` 文件夹复制到 `hollow_knight_Data\Managed\Mods`。更新与卸载仍用该工具。单独复制 DLL 会跳过存档隔离。
+**[手动安装包](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.25/SeamlessCoop-Manual-0.5.0-rc.25.zip)** 适合想自己放置模组文件的玩家。首次安装时，先运行 `Platform\Setup.exe` 并点击“准备环境”，再把同级的 `SeamlessCoop` 文件夹复制到 `hollow_knight_Data\Managed\Mods`。两种安装方式选一种即可。单独复制 DLL 会跳过存档隔离。以 `Update-` 开头的文件仅供游戏内更新器使用，GitHub 的 Source code 供开发者使用。
+
+## 后续更新
+
+标题画面空闲后，模组默认会通过 GitHub 公开的 Releases API 检查**测试版和正式版**。更新只使用 GitHub，无需账号令牌，也不会上传玩家资料、存档或日志。
+
+- 在“无缝联机 → 模组更新”里手动检查或查看新版本。点击“下载更新”后，只下载有变化的模组文件。更新器会验证清单的 Ed25519 签名，并逐个核对文件的 SHA-256。
+- 下载后还需单独确认“退出并安装”，也可选“稍后再说”。连不上 GitHub 时仍可继续游戏。需要修复安装或更新运行环境时，请用新版完整安装包。
+- 在“选项 → Mods → 空洞骑士无缝联机 → 模组更新”中，关闭“启动时检查更新”即可停用自动检查。只想接收正式版，可关闭“接收测试版”。
 
 ## 邀请朋友
 
 - **房主**进入“无缝联机 → 通过 Steam 开房 → 私密开房 · 仅限邀请”，新建或继续联机存档。进游戏后选择“暂停 → 队友 → 通过 Steam 邀请”。
-- **客机**先接受 Steam 邀请，再到无缝联机菜单选择“查看 Steam 邀请 → 接受邀请”。两人请用不同昵称。房主重开后需要重新邀请。
+- **客机**先接受 Steam 邀请，再到无缝联机菜单选择“查看 Steam 邀请 → 接受邀请”。请为每位玩家设置不同的昵称。房主重开后需要重新邀请。
 - **IP 直连**时，房主在“暂停 → 队友”查看房间码，将地址、端口和房间码私下发给朋友。
-- **信号**按 1 集合、2 提醒回血、3 进攻、4 发问号。手柄按住 L3，右摇杆分别向上、左、右、下拨，每次回中。可在“个人设置 → 信号”改键或静音。
-- **队友菜单**可查看装备、赠送吉欧和观战。观战时本体仍会受伤。友方击退和切磋可选，切磋使用临时生命与灵魂，敌人和地形仍会造成真实伤害。
+- **传送到队友身边**默认关闭。开房后，房主可在模组设置中开启，设置随战役保存。玩家可在“暂停 → 队友”中选择“传送”，前往队友所在的房间，包括自己还没去过的房间。仅限支持的普通房间，双方都需脱离战斗并站在安全地面上。护送娇嫩的花时不能传送。
+- **标出自己的骑士**在“个人设置”中开启。头顶会出现一枚仅自己可见的金色小箭头。
+- **信号**按 1 集合、2 提醒回血、3 进攻、4 发问号。手柄按住 L3，右摇杆分别向上、左、右、下拨，每次回中。可在“个人设置 → 信号”改键或静音。收到其他房间的信号时，只要能确定方位，屏幕边缘就会提示队友所在的方向，无需地图或指南针。
+- **队友菜单**可查看装备、赠送吉欧和观战。观战时本体仍会受伤。队友击退和切磋可选，切磋使用临时生命与灵魂，敌人和地形仍会造成真实伤害。
 
 ## 存档和隐私
 

@@ -98,7 +98,12 @@ internal static class PlatformBuild {
         }
         var data = Directory.GetParent(original("TeamCherry.TK2D.dll")).Parent.FullName;
         var current = Path.Combine(data, "Managed", Views);
-        if (File.Exists(current)) {
+        bool CurrentViews() {
+            if (!File.Exists(current)) return false;
+            using var file = new BinaryReader(File.OpenRead(current));
+            return file.BaseStream.Length >= 8 && file.ReadUInt32() == 0x3232324d; // M222, rotated atlas sprites and scenery
+        }
+        if (CurrentViews()) {
             // Installer has already verified the receipt and exact base game.
             files.Add(Views, current);
         } else {

@@ -59,6 +59,7 @@ internal sealed class SessionMenu : GameStyledMenu {
     private static readonly int[] GeoAmounts = { 10, 50, 100, 200, 500, 0 };
     private readonly Text[] _names = new Text[MaxPartnerRows];
     private readonly Text[] _summaries = new Text[MaxPartnerRows];
+    private readonly MenuButton[] _travelButtons = new MenuButton[MaxPartnerRows];
     private readonly MenuButton[] _removeButtons = new MenuButton[MaxPartnerRows];
     private readonly MenuButton[] _partnerButtons = new MenuButton[MaxPartnerRows];
     private readonly MenuButton[] _watchButtons = new MenuButton[MaxPartnerRows];
@@ -223,23 +224,24 @@ internal sealed class SessionMenu : GameStyledMenu {
     private void BuildPartnersPage() {
         var page = NewPage(PartnersPage);
         // Leave space for the native selection flourishes on both sides of
-        // the focused action, including the four-action host layout.
+        // the focused action, including the five-action host layout.
         page.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(-270, -270, 0, 0);
         _ownGeo = AddText(page, string.Empty, 36);
         AddDivider(page);
         for (var i = 0; i < MaxPartnerRows; i++) {
             var row = i;
-            _partnerRows[i] = AddRow(page, $"Partner {i + 1}", 84, 20);
+            _partnerRows[i] = AddRow(page, $"Partner {i + 1}", 84, 15);
             var strip = _partnerRows[i];
-            _names[i] = PartnerColumn(strip, 376, 40);
-            _summaries[i] = PartnerColumn(strip, 515, 34);
-            _partnerButtons[i] = AddButton(strip, Label("giveGeo"), () => SelectPartner(row), 35, 325);
-            _watchButtons[i] = AddButton(strip, Label("watch"), () => Watch(row), 35, 285);
+            _names[i] = PartnerColumn(strip, 352, 40);
+            _summaries[i] = PartnerColumn(strip, 469, 34);
+            _partnerButtons[i] = AddButton(strip, Label("giveGeo"), () => SelectPartner(row), 35, 296);
+            _watchButtons[i] = AddButton(strip, Label("watch"), () => Watch(row), 35, 253);
+            _travelButtons[i] = AddButton(strip, Label("travelGo"), () => Travel(row), 35, 223);
             AddButton(strip, Label("gear"), () => {
                 _inspected = _partners[row];
                 if (_inspected != null) ShowPage(GearPage);
-            }, 35, 290);
-            _removeButtons[i] = AddButton(strip, Label("removeShort"), () => ReviewRemoval(row), 35, 285);
+            }, 35, 252);
+            _removeButtons[i] = AddButton(strip, Label("removeShort"), () => ReviewRemoval(row), 35, 249);
         }
         AddDivider(page);
         var controls = AddRow(page, "Session", 84);
@@ -493,6 +495,7 @@ internal sealed class SessionMenu : GameStyledMenu {
             _names[row].color = Color.Lerp(ObservationClient.Instance.Cloaks.Identity(member.Id), Color.white, .4f);
             _removeButtons[row].gameObject.SetActive(Host != null);
             _watchButtons[row].gameObject.SetActive(CanWatch());
+            _travelButtons[row].gameObject.SetActive(KnightCombat.Instance.TravelEnabled == true);
             SetButtonText(_watchButtons[row], Label(Spectator?.Watching == member ? "watchExit" : "watch"));
             row++;
         }
@@ -585,6 +588,14 @@ internal sealed class SessionMenu : GameStyledMenu {
     private bool CanWatch() {
         var combat = KnightCombat.Instance;
         return Spectator != null && !combat.Playing && !combat.Eliminated && combat.Countdown <= 0;
+    }
+
+    private void Travel(int row) {
+        if (Busy || _actions == null || _partners[row] == null) return;
+        if (!KnightCombat.Instance.RequestTravel(_partners[row])) {
+            _partnersMessage.text = Label("travelUnsafe");
+            _nextRefresh = Time.unscaledTime + 3;
+        }
     }
 
     private void Watch(int row) {

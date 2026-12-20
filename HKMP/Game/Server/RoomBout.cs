@@ -57,6 +57,9 @@ internal sealed class RoomBout {
     private long _deadline, _closing;
     private int Alive => _seats.Values.Count(s => s.State == Entry.Accepted);
     internal bool Empty => _seats.Count == 0;
+    internal bool TravelReady(ushort id, ulong login, uint visit) =>
+        _phase == Round.Idle && _seats.TryGetValue(id, out var seat) && seat.Login == login &&
+        seat.Visit == visit && seat.Ready;
 
     internal RoomBout(Action<ushort, Observation> send, Func<uint> next, byte mode, uint revision) {
         _send = send;

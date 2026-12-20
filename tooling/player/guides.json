@@ -390,17 +390,17 @@
     "只使用你有權分享的造型。其他玩家可要求取得你選用的造型。較大的造型檔會逐步載入。"
   ],
   "pad": [
-    "Hold L3 and flick the right stick. Center it before the next signal. Release L3 to close.",
-    "按住 L3，拨动右摇杆。回中后可再发，松开 L3 关闭。",
-    "Mantén L3 y mueve el stick derecho. Vuelve al centro para repetir. Suelta L3 para cerrar.",
-    "Halte L3 und bewege den rechten Stick. Lass ihn vor jedem weiteren Signal in die Mitte zurückkehren. Lass L3 zum Schließen los.",
-    "Maintenez L3 et inclinez le stick droit. Recentrez-le avant chaque signal. Relâchez L3 pour fermer.",
-    "Tieni premuto L3 e inclina la levetta destra. Riportala al centro per ripetere. Rilascia L3 per chiudere.",
-    "L3を押しながら右スティックを倒します。中央に戻すと再度送れます。L3を離すと閉じます。",
-    "L3를 누른 채 오른쪽 스틱을 기울이세요. 중앙으로 되돌리면 다시 보낼 수 있습니다. L3에서 손을 떼면 닫힙니다.",
-    "Segure L3 e incline o analógico direito. Volte ao centro antes de enviar outro sinal. Solte L3 para fechar.",
-    "Удерживая L3, отклоните правый стик. Верните его в центр, чтобы отправить ещё один сигнал. Отпустите L3, чтобы закрыть меню.",
-    "按住 L3 並撥動右搖桿。回到中央後可再次傳送，放開 L3 關閉。"
+    "Hold L3 and flick the right stick. Center it before the next signal. Release L3 to close.\nSignals from other rooms briefly point toward the sender’s room, even without a map or compass. If the direction is unknown, you still see who sent the signal.",
+    "按住 L3，拨动右摇杆。回中后可再发，松开 L3 关闭。\n收到跨房信号时，屏幕边缘的箭头会短暂指向队友所在的房间，无需地图或指南针。无法判断方向时，仍会提示是谁发的信号。",
+    "Mantén L3 y mueve el stick derecho. Vuelve al centro para repetir. Suelta L3 para cerrar.\nLas señales de otras salas indican brevemente en qué dirección está la sala de quien las envió, incluso sin mapa ni brújula. Si no se conoce la dirección, verás quién envió la señal.",
+    "Halte L3 und bewege den rechten Stick. Lass ihn vor jedem weiteren Signal in die Mitte zurückkehren. Lass L3 zum Schließen los.\nSignale aus anderen Räumen zeigen kurz in Richtung des jeweiligen Raums, auch ohne Karte oder Kompass. Ist die Richtung unbekannt, siehst du trotzdem, wer das Signal gesendet hat.",
+    "Maintenez L3 et inclinez le stick droit. Recentrez-le avant chaque signal. Relâchez L3 pour fermer.\nUn signal venu d’une autre salle indique brièvement la direction de cette salle, même sans carte ni boussole. Si la direction est inconnue, vous voyez quand même qui a envoyé le signal.",
+    "Tieni premuto L3 e inclina la levetta destra. Riportala al centro per ripetere. Rilascia L3 per chiudere.\nI segnali provenienti da altre stanze ne indicano brevemente la direzione, anche senza mappa o bussola. Se la direzione è sconosciuta, vedrai comunque chi ha inviato il segnale.",
+    "L3を押しながら右スティックを倒します。中央に戻すと再度送れます。L3を離すと閉じます。\n別の部屋からの合図は、地図やコンパスがなくてもその部屋の方向を短時間示します。方向が分からない場合も送信者は表示されます。",
+    "L3를 누른 채 오른쪽 스틱을 기울이세요. 중앙으로 되돌리면 다시 보낼 수 있습니다. L3에서 손을 떼면 닫힙니다.\n다른 방에서 신호가 오면 지도나 나침반이 없어도 그 방의 방향이 잠시 표시됩니다. 방향을 알 수 없어도 누가 신호를 보냈는지는 표시됩니다.",
+    "Segure L3 e incline o analógico direito. Volte ao centro antes de enviar outro sinal. Solte L3 para fechar.\nSinais de outras salas mostram por alguns instantes a direção da sala de origem, mesmo sem mapa ou bússola. Se a direção for desconhecida, você ainda verá quem enviou o sinal.",
+    "Удерживая L3, отклоните правый стик. Верните его в центр, чтобы отправить ещё один сигнал. Отпустите L3, чтобы закрыть меню.\nСигнал из другой комнаты ненадолго указывает направление к ней даже без карты и компаса. Если направление неизвестно, вы всё равно увидите, кто подал сигнал.",
+    "按住 L3 並撥動右搖桿。回到中央後可再次傳送，放開 L3 關閉。\n收到其他房間的信號時，畫面邊緣的箭頭會短暫指向隊友所在的房間，無需地圖或指南針。無法判斷方向時，仍會顯示是誰發出信號。"
   ],
   "privacy": [
     "Steam Cloud does not back up this folder. Achievements and some system preferences may be shared with the original game.",
@@ -416,17 +416,30 @@
     "Steam 雲端不會備份這個資料夾。成就和部分系統偏好設定可能會與原版遊戲共用。"
   ],
   "offlineUpdate": [
-    "Offline update for both sources. Exit the game, extract the new full package and select Update in the same game folder. Keep the backup. If interrupted, run Setup again before playing.",
-    "离线更新适用于两种来源。退出游戏，解压新的完整安装包，选择原游戏目录并点“更新”。保留备份。若安装中断，先重新运行 Setup 再启动游戏。",
-    "En ambos canales, cierra el juego, extrae el paquete completo nuevo y pulsa Actualizar en la misma carpeta. Conserva la copia. Si se interrumpe, vuelve a ejecutar Setup antes de jugar.",
-    "Bei beiden Quellen das Spiel schließen, neues Komplettpaket entpacken und im selben Spielordner aktualisieren. Sicherung behalten. Nach Abbruch zuerst Setup erneut starten.",
-    "Pour les deux sources, fermez le jeu, décompressez le nouveau pack complet et lancez la mise à jour dans le même dossier. Gardez la sauvegarde. En cas d’arrêt, relancez Setup avant de jouer.",
-    "Per entrambe le fonti, chiudi il gioco, estrai il nuovo pacchetto completo e aggiorna nella stessa cartella. Conserva il backup. In caso di interruzione riapri Setup prima di giocare.",
-    "どちらの配布元でも、ゲームを終了し、新しい完全版を展開して同じゲームフォルダーで更新します。バックアップは残してください。中断した場合はプレイ前に Setup を再実行してください。",
-    "두 배포처 모두 게임을 종료하고 새 전체 패키지의 압축을 푼 뒤 같은 폴더에서 업데이트하세요. 백업을 보관하세요. 중단되면 플레이 전에 Setup을 다시 실행하세요.",
-    "Para as duas fontes, feche o jogo, extraia o novo pacote completo e atualize na mesma pasta. Mantenha o backup. Em caso de interrupção, execute o Setup de novo antes de jogar.",
-    "Для обоих источников закройте игру, распакуйте новый полный пакет и обновите в той же папке. Сохраните резервную копию. При сбое снова запустите Setup перед игрой.",
-    "兩種來源都能離線更新。結束遊戲，解壓縮新版完整安裝檔，選擇原遊戲目錄並按「更新」。保留備份。若安裝中斷，先重新執行 Setup 再啟動遊戲。"
+    "Use a full offline update to move beyond rc.24. Nexus only supports this method. It also works for later GitHub versions. Close the game, extract the new full package, run Setup.exe and choose @update for the same game folder. Keep the backup. If interrupted, run Setup again before playing.",
+    "从 rc.24 升级时，请先用新版完整安装包离线更新。Nexus 版仅支持这种方式，GitHub 版以后也可继续使用。退出游戏，解压新版完整安装包，运行 Setup.exe，选择原游戏目录并点“@update”。保留备份。若安装中断，先重新运行 Setup 再启动游戏。",
+    "Para pasar de rc.24 a una versión más reciente, actualiza primero sin conexión. Es el único método en Nexus y también sirve para versiones posteriores de GitHub. Cierra el juego, extrae el nuevo paquete completo, ejecuta Setup.exe y elige @update en la misma carpeta del juego. Conserva la copia de seguridad. Si se interrumpe el proceso, vuelve a ejecutar Setup antes de jugar.",
+    "Für das erste Update von rc.24 brauchst du das vollständige Offlinepaket. Bei Nexus ist dies die einzige Methode. Sie funktioniert auch bei späteren GitHub-Versionen. Schließe das Spiel, entpacke das neue Komplettpaket und starte Setup.exe. Wähle für den bisherigen Spielordner „@update“. Behalte die Sicherung. Starte nach einem Abbruch vor dem Spielen erneut Setup.",
+    "Pour quitter la version rc.24, faites d’abord une mise à jour hors ligne. C’est la seule méthode sur Nexus. Elle reste disponible sur GitHub. Fermez le jeu, décompressez le nouveau pack complet, lancez Setup.exe et choisissez « @update » dans le même dossier de jeu. Gardez la sauvegarde. En cas d’interruption, relancez Setup avant de jouer.",
+    "Per aggiornare dalla rc.24, esegui prima un aggiornamento offline. Su Nexus è l’unico metodo e funziona anche con le versioni successive di GitHub. Chiudi il gioco, estrai il nuovo pacchetto completo, avvia Setup.exe e scegli @update nella stessa cartella del gioco. Conserva il backup. In caso di interruzione riapri Setup prima di giocare.",
+    "rc.24 からの初回更新はオフラインで行います。Nexus 版はこの方法のみで、GitHub 版では次回以降も利用できます。ゲームを終了し、新しい完全版パッケージを展開して Setup.exe を起動します。元のゲームフォルダーを選び、「@update」を押します。バックアップは残してください。中断した場合はプレイ前に Setup を再実行してください。",
+    "rc.24에서 처음 업데이트할 때는 오프라인으로 진행하세요. Nexus 버전은 이 방법만 지원하며 이후 GitHub 버전에서도 사용할 수 있습니다. 게임을 종료하고 새 전체 패키지의 압축을 푼 뒤 Setup.exe를 실행하세요. 기존 게임 폴더를 선택하고 ‘@update’를 누르세요. 백업을 보관하세요. 중단되면 플레이 전에 Setup을 다시 실행하세요.",
+    "Para atualizar a partir da rc.24, faça a primeira atualização offline. É o único método no Nexus e também funciona em versões posteriores do GitHub. Feche o jogo, extraia o novo pacote completo, execute Setup.exe e selecione @update na mesma pasta do jogo. Mantenha o backup. Se houver interrupção, execute o Setup de novo antes de jogar.",
+    "Первое обновление с rc.24 выполните вручную без подключения к сети. На Nexus доступен только этот способ. Он подходит и для последующих версий с GitHub. Закройте игру, распакуйте новый полный пакет и запустите Setup.exe. Выберите прежнюю папку игры и нажмите «@update». Сохраните резервную копию. При сбое снова запустите Setup перед игрой.",
+    "從 rc.24 升級時，請先用新版完整安裝包離線更新。Nexus 版只支援這種方式，GitHub 版日後也可繼續使用。結束遊戲，解壓縮新版完整安裝包，執行 Setup.exe，選擇原遊戲資料夾並按「@update」。保留備份。若安裝中斷，先重新執行 Setup 再啟動遊戲。"
+  ],
+  "githubUpdate": [
+    "Starting with the GitHub public beta rc.25, the mod checks the GitHub API for stable releases and prereleases by default when the title screen is idle. This check sends no player data. In the mod settings under @updates, you can turn off @updateAuto or @updatePreview independently.\nOn the title screen, choose @coopEntry → @updates (or @updateNew). Review the version and size, then choose @updateFetch. After verification, confirm with @updateExit or choose @updateLater.",
+    "从 GitHub 公开测试版 rc.25 起，游戏停留在标题画面时，模组默认通过 GitHub API 自动检查正式版和预发布版，不发送玩家数据。可在模组设置的“@updates”中分别关闭“@updateAuto”和“@updatePreview”。\n在标题画面选择“@coopEntry → @updates”（或“@updateNew”）。核对版本和大小后点“@updateFetch”。校验通过后，再点“@updateExit”确认，也可选“@updateLater”。",
+    "Desde la beta pública rc.25 de GitHub, si dejas la pantalla de título en reposo, el mod consulta por defecto la API de GitHub para buscar versiones estables y preliminares sin enviar datos de jugadores. En los ajustes del mod, abre «@updates» para desactivar por separado «@updateAuto» o «@updatePreview».\nEn la pantalla de título, elige @coopEntry → @updates (o @updateNew). Revisa la versión y el tamaño y pulsa «@updateFetch». Tras la verificación, confirma con «@updateExit» o elige «@updateLater».",
+    "Ab der öffentlichen GitHub-Beta rc.25 sucht die Mod standardmäßig über die GitHub-API nach stabilen Versionen und Vorabversionen, wenn der Titelbildschirm im Leerlauf ist. Dabei werden keine Spielerdaten gesendet. In den Mod-Einstellungen unter „@updates“ kannst du „@updateAuto“ und „@updatePreview“ einzeln ausschalten.\nWähle im Titelmenü @coopEntry → @updates (oder „@updateNew“). Prüfe Version und Größe und wähle „@updateFetch“. Bestätige nach der Prüfung mit „@updateExit“ oder wähle „@updateLater“.",
+    "Depuis la bêta publique rc.25 de GitHub, le mod recherche par défaut les versions stables et les préversions via l’API de GitHub lorsque l’écran titre reste inactif. Aucune donnée de joueur n’est envoyée. Dans les paramètres du mod, ouvrez « @updates » pour désactiver séparément « @updateAuto » ou « @updatePreview ».\nSur l’écran titre, choisissez @coopEntry → @updates (ou « @updateNew »). Vérifiez la version et la taille, puis choisissez « @updateFetch ». Après vérification, confirmez avec « @updateExit » ou choisissez « @updateLater ».",
+    "Dalla beta pubblica rc.25 di GitHub, quando la schermata del titolo resta inattiva, la mod cerca automaticamente versioni stabili e preliminari tramite l’API di GitHub senza inviare dati dei giocatori. Nelle impostazioni della mod, apri «@updates» per disattivare separatamente «@updateAuto» o «@updatePreview».\nNella schermata del titolo scegli @coopEntry → @updates (o «@updateNew»). Controlla versione e dimensioni, poi scegli «@updateFetch». Dopo la verifica, conferma con «@updateExit» o scegli «@updateLater».",
+    "GitHub 公開ベータ版 rc.25 以降、初期設定ではタイトル画面で操作せずにいると、GitHub API で安定版とプレビュー版の更新を自動確認します。プレイヤーのデータは送信しません。Mod 設定の「@updates」で「@updateAuto」と「@updatePreview」を個別にオフにできます。\nタイトル画面で「@coopEntry → @updates」（または「@updateNew」）を選びます。バージョンとサイズを確認し、「@updateFetch」を選びます。検証後に「@updateExit」で確定するか、「@updateLater」を選んでください。",
+    "GitHub 공개 베타 rc.25부터는 기본적으로 타이틀 화면에서 조작하지 않고 기다리면 GitHub API를 통해 정식 버전과 사전 출시 버전의 업데이트를 자동으로 확인합니다. 플레이어 데이터는 전송하지 않습니다. 모드 설정의 ‘@updates’에서 ‘@updateAuto’와 ‘@updatePreview’를 따로 끌 수 있습니다.\n타이틀 화면에서 @coopEntry → @updates(또는 ‘@updateNew’)를 선택하세요. 버전과 용량을 확인하고 ‘@updateFetch’를 누르세요. 검증이 끝나면 ‘@updateExit’를 눌러 확정하거나 ‘@updateLater’를 선택하세요.",
+    "A partir da versão beta pública rc.25 do GitHub, o mod consulta por padrão a API do GitHub quando a tela inicial fica inativa. Ele busca versões estáveis e de pré-lançamento sem enviar dados dos jogadores. Nas configurações do mod, abra “@updates” para desativar “@updateAuto” ou “@updatePreview” separadamente.\nNa tela inicial, selecione @coopEntry → @updates (ou “@updateNew”). Confira a versão e o tamanho e escolha “@updateFetch”. Após a verificação, confirme com “@updateExit” ou escolha “@updateLater”.",
+    "Начиная с открытой бета-версии rc.25 с GitHub, при бездействии на титульном экране мод по умолчанию проверяет через API GitHub, есть ли новые стабильные или предварительные версии. Данные игроков не отправляются. В настройках мода в разделе «@updates» можно отдельно отключить «@updateAuto» или «@updatePreview».\nНа титульном экране выберите «@coopEntry → @updates» (или «@updateNew»). Проверьте версию и размер и нажмите «@updateFetch». После проверки подтвердите выбор кнопкой «@updateExit» или выберите «@updateLater».",
+    "從 GitHub 公開測試版 rc.25 起，停留在標題畫面時，模組預設會透過 GitHub API 自動檢查正式版和預發行版，不傳送玩家資料。可在模組設定的「@updates」中分別關閉「@updateAuto」和「@updatePreview」。\n在標題畫面選「@coopEntry → @updates」（或「@updateNew」）。確認版本和大小後按「@updateFetch」。驗證通過後，再按「@updateExit」確認，也可選「@updateLater」。"
   ],
   "help": [
     "On the title screen choose @coopEntry → @helpFeedback → @reportSave. If the game won’t start, open Diagnostics.exe in the extracted package. Choose @reportPreview, then @reportSave. Use @reportFolder to inspect report.txt in the ZIP. Nothing is sent. If you choose to share the ZIP, describe where you were, what you did, what you expected and what happened. Never attach logs or saves.",

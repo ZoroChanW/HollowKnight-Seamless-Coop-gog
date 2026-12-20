@@ -37,7 +37,8 @@ def render():
 
         title = labels['title'][index] + f' · {VERSION} · Windows · Steam 1.5.12620'
         manual = document([
-            title, heading('install'), text('close'), text('setup'), text('offlineUpdate'), text('manual'), text('conflict'),
+            title, heading('install'), text('close'), text('setup'), text('offlineUpdate'), text('githubUpdate'),
+            text('manual'), text('conflict'),
             text('saves') + '\n' + r'%LOCALAPPDATA%\SeamlessCoopSteam\Profile', text('privacy'), text('help'),
             heading('play'), text('host'), text('join'), text('party'), text('options'),
             text('map'), labels['signals'][index] + '\n' + '  ·  '.join(

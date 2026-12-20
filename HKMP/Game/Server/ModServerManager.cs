@@ -65,6 +65,7 @@ internal class ModServerManager : ServerManager {
                     Native = native,
                     CampaignOwner = _modSettings.AuthKey,
                     AllowMatchHost = AllowMatchHost,
+                    AllowPartnerTravel = AllowPartnerTravel,
                     FriendlyKnockback = KnockbackMode,
                     Members = ModSaveFile.FromServerSaveData(ServerSaveData),
                     World = EncodeUtil.ConvertFromServerSaveData(ServerSaveData.GlobalSaveData)
@@ -100,6 +101,7 @@ internal class ModServerManager : ServerManager {
         if (_managedCampaign) {
             var record = _uiManager.SelectedCampaign;
             AllowMatchHost = record?.AllowMatchHost == true;
+            AllowPartnerTravel = record?.AllowPartnerTravel == true;
             KnockbackMode = record is { FriendlyKnockback: <= 2 } ? record.FriendlyKnockback : (byte) 0;
             var saved = record?.Members.ToServerSaveData() ?? new ServerSaveData();
             ServerSaveData.PlayerSaveData = saved.PlayerSaveData;

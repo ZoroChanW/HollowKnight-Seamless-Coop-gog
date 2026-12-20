@@ -15,6 +15,7 @@ internal sealed class SignalTrack {
     internal const float Lifetime = 1.34f;
     internal uint Serial, Visit;
     internal bool SameRoom;
+    internal Vector2 Bearing;
     private readonly Icon[] _icons = new Icon[Capacity];
     private int _count;
     private bool _edge;
@@ -111,7 +112,7 @@ internal sealed class SignalTrack {
 
     // Adapted from PartnerHud.PlaceArrow (HKMultiplayerMOD, MIT). Project
     // against the displayed camera. Use a narrow inset to avoid edge chatter.
-    private static Vector2 Edge(Vector2 direction) {
+    internal static Vector2 Edge(Vector2 direction) {
         var half = Center - new Vector2(123, 107);
         var scale = Mathf.Min(half.x / Mathf.Max(Mathf.Abs(direction.x), .0001f),
                               half.y / Mathf.Max(Mathf.Abs(direction.y), .0001f));
@@ -192,7 +193,11 @@ internal sealed class SignalTrack {
                 }
                 at = new Vector2(Mathf.Clamp(point.x, 52, 1868), Mathf.Clamp(top + 58, 74, 1014));
             }
-        } else _edge = false;
+        } else {
+            direction = Bearing;
+            _edge = direction.sqrMagnitude > 0;
+            if (_edge) at = Edge(direction);
+        }
 
         var caption = !body || _edge;
         at = Separate(at, caption, occupied);

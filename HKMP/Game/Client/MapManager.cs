@@ -398,6 +398,23 @@ internal class MapManager : IMapManager {
         map.areaRestingGrounds, map.areaDirtmouth, map.areaWaterways
     };
 
+    // Temporary signals can point into an unknown room. Read the authored
+    // layout even on inactive areas, never call PositionCompass or open a map.
+    internal static UnityEngine.Vector2 SignalBearing(ushort from, ushort to) {
+        var gm = global::GameManager.instance;
+        if (from == to || !gm || !gm.gameMap || !gm.gameMap.TryGetComponent<GameMap>(out var map) ||
+            !EncodeUtil.TryGetStringName(from, out var here) || !EncodeUtil.TryGetStringName(to, out var there))
+            return default;
+        Transform a = null, b = null;
+        foreach (var area in Areas(map)) {
+            if (!area) continue;
+            if (!a) a = area.transform.Find(here);
+            if (!b) b = area.transform.Find(there);
+            if (a && b) return ((UnityEngine.Vector2) (b.position - a.position)).normalized;
+        }
+        return default;
+    }
+
     internal static bool Visible(GameMap map, Vector3 world, string scene = null) {
         if (!map || !PlayerData.instance.hasMap) return false;
         foreach (var area in Areas(map)) {

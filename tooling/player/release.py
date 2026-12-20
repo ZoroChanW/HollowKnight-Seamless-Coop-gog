@@ -136,6 +136,7 @@ def main():
     sign.add_argument('--build', type=Path, default=LOCAL/'reports/build.json')
     sign.add_argument('--plan', type=Path, default=LOCAL/'reports/phase6-campaign/plan.json')
     sign.add_argument('--expires', required=True)
+    sign.add_argument('--windows-passphrase', type=Path, help='Local Windows CurrentUser DPAPI file outside the checkout')
     args = parser.parse_args()
     if args.command == 'prepare':
         plan = json.loads(args.plan.read_text())
@@ -164,9 +165,30 @@ def main():
             config != policy(plan, base64.b64decode(config['Key']), config['Roots'], False) or
             any(sha256((args.source/n).read_bytes()) != plan['files']['Mod/' + n] for n in NAMES)):
         raise ValueError('Review version, helper pin, release hashes and layout before signing')
-    if not sys.stdin.isatty():
-        raise ValueError('Use an interactive offline terminal')
-    key = serialization.load_pem_private_key(file.read_bytes(), getpass.getpass('Key passphrase: ').encode())
+    if args.windows_passphrase:
+        secret = args.windows_passphrase.resolve(strict=True)
+        if os.name != 'nt' or secret.parent != file.parent or secret.stat().st_size > 16384:
+            raise ValueError('Supply the local Windows key and matching DPAPI file together')
+        # No private material in command arguments, environment or terminal output.
+        command = r'''
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Security
+[Console]::InputEncoding = [Text.UTF8Encoding]::new($false)
+$encrypted = [IO.File]::ReadAllBytes([Console]::ReadLine())
+$clear = [Security.Cryptography.ProtectedData]::Unprotect($encrypted, $null, 'CurrentUser')
+[Console]::OpenStandardOutput().Write($clear, 0, $clear.Length)
+'''
+        process = subprocess.run([Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe',
+                                  '-NoProfile', '-NonInteractive', '-Command', command],
+                                 input=(str(secret)+'\n').encode('utf-8'), capture_output=True, timeout=20)
+        if process.returncode or not process.stdout:
+            raise ValueError('Cannot unlock the local signing key for this Windows account')
+        password = process.stdout
+    else:
+        if not sys.stdin.isatty():
+            raise ValueError('Use an interactive offline terminal')
+        password = getpass.getpass('Key passphrase: ').encode()
+    key = serialization.load_pem_private_key(file.read_bytes(), password)
     if not isinstance(key, Ed25519PrivateKey):
         raise ValueError('An Ed25519 key is required')
     pack(args.source, args.out, key, config, args.version, json.loads(args.notes.read_bytes()), args.expires)

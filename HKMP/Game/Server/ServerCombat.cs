@@ -19,6 +19,10 @@ internal abstract partial class ServerManager {
                 BitConverter.ToUInt64(packet.Data, 1) != peer.Gifts.Login) return;
             var now = CombatTime;
             var owner = OwnsLocalSave(peer.AuthKey);
+            if (packet.Data[0] >= (byte) Move.TravelHello) {
+                OnTravel(addon, peer, owner, packet, now);
+                return;
+            }
             var scene = peer.CurrentScene;
             if (!_bouts.TryGetValue(scene, out var bout)) {
                 if (packet.Data[0] != (byte) Move.Status) return;
@@ -60,6 +64,7 @@ internal abstract partial class ServerManager {
     }
 
     private void CombatLeave(ServerPlayerData player, string scene) {
+        _travel.Remove(player);
         if (string.IsNullOrEmpty(scene) || !_bouts.TryGetValue(scene, out var bout)) return;
         bout.Leave(player.Id, CombatTime);
         if (bout.Empty) _bouts.Remove(scene);

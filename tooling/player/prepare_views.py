@@ -48,7 +48,8 @@ def local_schema(data, generator):
     ptr, text, number = ffi.c_void_p, ffi.c_char_p, ffi.c_int
     context = bind("init", ptr, text, text)(assets.unity_version.encode(), b"AssetsTools")
     load = bind("loadDLL", number, ptr, text, number)
-    for name in ("mscorlib", "netstandard", "UnityEngine", "UnityEngine.CoreModule", "TeamCherry.TK2D"):
+    for name in ("mscorlib", "netstandard", "UnityEngine", "UnityEngine.CoreModule", "TeamCherry.TK2D",
+                 "Assembly-CSharp", "UnityEngine.AudioModule", "PlayMaker"):
         assembly = data / "Managed" / (name + ".dll")
         raw = assembly.read_bytes()
         load(context, raw, len(raw))
@@ -57,7 +58,10 @@ def local_schema(data, generator):
     generate(context, b"TeamCherry.TK2D.dll", b"tk2dSpriteCollectionData", ffi.byref(result))
     if not result.value:
         raise ValueError("Unable to read installed TK2D metadata")
-    return json.loads(result.value)
+    sprites = json.loads(result.value)
+    result = text()
+    generate(context, b"Assembly-CSharp.dll", b"SceneManager", ffi.byref(result))
+    return sprites, json.loads(result.value) if result.value else None
 
 
 def poses(data, dest, schema):
@@ -138,7 +142,8 @@ def extract(data, dest, rooms, schema=None):
                 return
         _, tex = deref(owner, render.texture)
         span = sheet(tex)
-        if not span or ((render.settingsRaw >> 2) & 15) > 2:
+        rotation = (render.settingsRaw >> 2) & 15
+        if not span or rotation > 3:
             return
         mesh = sprite.m_RD
         v = mesh.m_VertexData
@@ -150,18 +155,74 @@ def extract(data, dest, rooms, schema=None):
         buf = bytes(v.m_DataSize)
         for i in range(v.m_VertexCount):
             x, y = unpack_from("<ff", buf, 12 * i)
-            verts.append((x, y, (x * uv.x + uv.y) / tex.m_Width, (y * uv.z + uv.w) / tex.m_Height))
+            # Atlas packing rotates/flips texture coordinates independently
+            # of the renderer flip on the authored geometry.
+            u, w = x * uv.x + uv.y, y * uv.z + uv.w
+            rect = render.textureRect
+            if rotation & 1:
+                u = 2 * rect.x + rect.width - u
+            if rotation & 2:
+                w = 2 * rect.y + rect.height - w
+            verts.append((x, y, u / tex.m_Width, w / tex.m_Height))
         idx = bytes(mesh.m_IndexBuffer)
         if len(idx) % 6 or not verts:
             return
         return span, verts, idx
 
+    @lru_cache(None)
+    def decoration(scene, script_file, script_id):
+        if script_file:
+            scene = asset(Path(scene.externals[script_file - 1].path).name)
+        return script_id and scene.objects[script_id].read().m_ClassName in {
+            "GrassCut", "GrassBehaviour", "GrassSpriteBehaviour", "TownGrass", "NonBouncer",
+            "DustyPlatform", "PlayMakerCollisionEnter2D", "Breakable", "SetZRandom",
+            "ParticleSystemCollisionLagFix", "PlayFromRandomFrameMecanim", "SetMaterialPropertyBlocks"
+        }
+
+    def backdrop(go, source):
+        for part in go.m_Component:
+            if part.component.type.name == "MonoBehaviour":
+                script = part.component.deref().read_typetree(check_read=False, wrap=True).m_Script
+                if not decoration(source, script.file_id, script.path_id):
+                    return False
+        return True
+
     build = next(o.read() for o in asset("globalgamemanagers").objects.values() if o.type.name == "BuildSettings")
     levels = {Path(path).stem: "level" + str(i) for i, path in enumerate(build.scenes)}
     dest.mkdir(parents=True, exist_ok=True)
     size = (data / "resources.assets.resS").stat().st_size
+    manager = None
     if schema:
-        poses(data, dest, schema)
+        sprites, scene_fields = schema
+        poses(data, dest, sprites)
+        if scene_fields:
+            from UnityPy.helpers.Tpk import get_typetree_node
+            from UnityPy.helpers.TypeTreeNode import TypeTreeNode
+            from UnityPy.enums import ClassIDType
+            manager = TypeTreeNode.from_list(scene_fields)
+            manager.m_Children[:0] = get_typetree_node(ClassIDType.MonoBehaviour, asset("globalgamemanagers.assets").version).m_Children
+
+    def knight_light(scene):
+        # Local render data only. The native lamp colour varies by room.
+        if manager:
+            for obj in scene.objects.values():
+                if obj.type.name != "GameObject":
+                    continue
+                go = obj.read()
+                if go.m_Name != "_SceneManager":
+                    continue
+                for part in go.m_Component:
+                    component = part.component
+                    if component.type.name != "MonoBehaviour":
+                        continue
+                    script = component.deref().read_typetree(check_read=False, wrap=True).m_Script
+                    if script.path_id and deref(scene, script)[1].m_ClassName == "SceneManager":
+                        values = component.deref().read_typetree(nodes=manager, check_read=False)
+                        color = values.get("heroLightColor")
+                        if color:
+                            return pack("<4f", *(color[c] for c in "rgba"))
+                break
+        return b""
     ordinary = {"Fungus", "Deepnest", "Crossroads", "City", "Mines", "Abyss", "Waterways",
                 "Resting Grounds", "Cliffs", "Hive"}
     if not rooms:
@@ -169,6 +230,7 @@ def extract(data, dest, rooms, schema=None):
                  and re.fullmatch(r"[A-Za-z0-9_]+", Path(path).stem) and not path.endswith("_boss.unity")]
     for room_id, name in enumerate(rooms):
         if room_id % 8 == 0:
+            decoration.cache_clear()
             geometry.cache_clear()
             atlas.cache_clear()
             asset.cache_clear()
@@ -190,7 +252,9 @@ def extract(data, dest, rooms, schema=None):
             motion = pack("<Iff", 0, 0, 0)
             while go.m_IsActive:
                 parts = {part.component.type.name for part in go.m_Component}
-                if parts.intersection(("Rigidbody2D", "MonoBehaviour", "Animator")) and "Rigidbody2D" not in parts:
+                # Only the authored sprite is baked, never an Animator, FSM,
+                # collision shape or the platform's dust/impact behaviour.
+                if "Rigidbody2D" not in parts and "MonoBehaviour" in parts and not backdrop(go, scene):
                     break
                 tr = go.m_Component[0].component.read()
                 pos, rot, scale = tr.m_LocalPosition, tr.m_LocalRotation, tr.m_LocalScale
@@ -206,12 +270,14 @@ def extract(data, dest, rooms, schema=None):
             draw = geometry(src, ref.path_id)
             if not draw:
                 continue
+            c = renderer.m_Color
+            tint = c.r, c.g, c.b, c.a
+            flip_x, flip_y = renderer.m_FlipX, renderer.m_FlipY
             tex, verts, idx = draw
             tid = textures.setdefault(tex, len(textures))
-            c = renderer.m_Color
-            pieces.append(motion + pack("<ii4fi", tid, renderer.m_SortingOrder, c.r, c.g, c.b, c.a, len(transforms)) +
+            pieces.append(motion + pack("<ii4fi", tid, renderer.m_SortingOrder, *tint, len(transforms)) +
                           b"".join(reversed(transforms)) + pack("<ii", len(verts), len(idx) // 2) +
-                          b"".join(pack("<4f", -x if renderer.m_FlipX else x, -y if renderer.m_FlipY else y, u, v)
+                          b"".join(pack("<4f", -x if flip_x else x, -y if flip_y else y, u, v)
                                    for x, y, u, v in verts) + idx)
         if not pieces or len(textures) > 64 or len(pieces) > 4096:
             continue
@@ -221,6 +287,7 @@ def extract(data, dest, rooms, schema=None):
             for tex in textures:
                 out.write(tex)
             out.writelines(pieces)
+            out.write(knight_light(scene))
         print(name, level, len(pieces), len(textures), path.stat().st_size, round(time.perf_counter() - start, 3),
               hashlib.sha256((data / level).read_bytes()).hexdigest())
 
@@ -243,7 +310,7 @@ if __name__ == "__main__":
                 extract(data, dest, [], local_schema(data, options.generator))
             files = sorted(dest.iterdir())
             with options.output.open("xb") as out:
-                out.write(pack("<4sI", b"M221", len(files)))
+                out.write(pack("<4sI", b"M222", len(files)))
                 for src in files:
                     name = src.name.encode("ascii")
                     out.write(pack("<B", len(name)) + name + pack("<i", src.stat().st_size))

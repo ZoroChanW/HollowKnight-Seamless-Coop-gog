@@ -34,7 +34,7 @@ internal sealed partial class BossSpectator {
         else {
             // A survivor's avatar can disappear before its departure message.
             Follow(_view, _originalFollow);
-            if (_vignette) _vignette.localPosition = _vignetteOrigin;
+            _lighting.Offset();
             UiManager.InternalChatBox.SetWatching(!gm.isPaused);
             _spectatorHud.Hide();
         }

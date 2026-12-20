@@ -16,6 +16,14 @@ internal class ModSettings {
     public bool ShowCustomKnights { get; set; } = true;
     public bool AutoCheckUpdates { get; set; } = true;
     public bool PreviewReleases { get; set; }
+    public bool UpdateChannelInitialized { get; set; }
+
+    // Earlier offline builds serialized false even though the switch was hidden.
+    internal void InitializeUpdateChannel(string version) {
+        if (UpdateChannelInitialized) return;
+        PreviewReleases |= version?.Contains("-rc.") == true;
+        UpdateChannelInitialized = true;
+    }
     public bool UseUpdateMirror { get; set; }
     public int CloakShade { get; set; }
 
@@ -54,6 +62,7 @@ internal class ModSettings {
 
     public List<RecentGame> RecentGames { get; set; } = new();
     public bool TeammateArrows { get; set; }
+    public bool SelfMarker { get; set; }
     // Keep the existing local opt-out when upgrading from text cues.
     public bool QuickMessages { get; set; } = true;
     public bool SignalSounds { get; set; } = true;

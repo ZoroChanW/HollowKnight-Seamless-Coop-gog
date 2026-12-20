@@ -819,8 +819,94 @@ internal sealed partial class BossSpectator {
     private CameraTarget _view;
     private Transform _originalFollow;
     private CameraLockArea[] _cameraAreas;
-    private Transform _vignette;
-    private Vector3 _vignetteOrigin;
+    private ViewLighting _lighting;
+
+    // HKMultiplayerMOD PartnerDarkness.Update (MIT). Move the two purely
+    // visual children, never the colliders, the real Knight or a camera lock.
+    // The installed Knight has two distinct, renderer-only light children.
+    // SceneManager controls the linear light. The vivid halo is separate.
+    internal static SpriteRenderer Halo(HeroController hero) =>
+        hero.transform.Find("white_light_donut")?.GetComponent<SpriteRenderer>();
+
+    private struct ViewLighting {
+        private readonly Transform _shade, _glow, _halo, _hero;
+        private readonly Vector3 _shadeAt, _glowAt, _haloAt;
+        private readonly List<(Collider2D Zone, int Level)> _regions;
+        private readonly FsmInt _level;
+        private readonly int _roomLevel;
+        private readonly float _normal, _bright;
+        private Vector3? _previous, _applied;
+        private readonly PlayMakerFSM _lamp;
+        private readonly Vector3 _recovered;
+        private Vector3? _deathScale;
+
+        internal ViewLighting(HeroController hero, bool death = false) : this() {
+            _hero = hero.transform;
+            _shade = hero.vignette ? hero.vignette.transform : null;
+            _glow = hero.heroLight ? hero.heroLight.transform : null;
+            _halo = Halo(hero)?.transform;
+            _haloAt = _halo ? _halo.localPosition : default;
+            _shadeAt = _shade ? _shade.localPosition : default;
+            _glowAt = _glow ? _glow.localPosition : default;
+            if (_glow && death) {
+                _lamp = FSMUtility.LocateFSM(_glow.gameObject, "HeroLight Control");
+                if (_lamp) _recovered = _lamp.FsmStates.FirstOrDefault(s => s.Name == "Recover")?.Actions
+                    .OfType<iTweenScaleTo>().FirstOrDefault()?.vectorScale.Value ?? default;
+            }
+            if (!_shade || !global::GameManager.instance.sm) return;
+
+            // A dead Knight exits the native lighting trigger even while their
+            // target is in it. Read the authored normal and bright radii only.
+            // Never send a trigger, change lantern state or open up a dark room.
+            _roomLevel = global::GameManager.instance.sm.darknessLevel;
+            if (_roomLevel is not (-1 or 0)) return;
+            var fsm = FSMUtility.LocateFSM(_shade.gameObject, "Darkness Control");
+            if (!fsm) return;
+            _level = fsm.FsmVariables.FindFsmInt("Darkness Level");
+            float Radius(string state) => fsm.FsmStates.FirstOrDefault(s => s.Name == state)?.Actions
+                .OfType<SetVector3XYZ>().FirstOrDefault()?.x.Value ?? 0;
+            _bright = Radius("Dark -1");
+            _normal = Radius("Normal");
+            if (_level == null || _normal <= 0 || _bright <= _normal) return;
+            foreach (var region in PlayMakerFSM.FsmList) {
+                if (!region || region.FsmName != "Darkness Region" ||
+                    region.gameObject.scene != UnityEngine.SceneManagement.SceneManager.GetActiveScene() ||
+                    !region.TryGetComponent<Collider2D>(out var zone) ||
+                    region.FsmVariables.FindFsmInt("Darkness") is not { } darkness) continue;
+                _regions ??= new();
+                _regions.Add((zone, darkness.Value));
+            }
+        }
+
+        internal void Offset(Vector2? following = null) {
+            var delta = following.GetValueOrDefault();
+            if (_shade && _shade.parent) _shade.localPosition = _shadeAt + _shade.parent.InverseTransformVector(delta);
+            if (_glow && _glow.parent) _glow.localPosition = _glowAt + _glow.parent.InverseTransformVector(delta);
+            if (_halo && _halo.parent) _halo.localPosition = _haloAt + _halo.parent.InverseTransformVector(delta);
+            // Death leaves the lamp at half size. Borrow the native Recover
+            // transform during viewing only, without entering that FSM state.
+            if (_lamp && _glow && _lamp.ActiveStateName == "Death" && _recovered.x > 0) {
+                if (_glow.localScale != _recovered) _deathScale = _glow.localScale;
+                if (following.HasValue) _glow.localScale = _recovered;
+                else if (_deathScale.HasValue) _glow.localScale = _deathScale.Value;
+            }
+            if (!_shade || _regions == null) return;
+            if (_previous.HasValue && _shade.localScale == _applied) _shade.localScale = _previous.Value;
+            _previous = _applied = null;
+            if (!_hero || !following.HasValue || _level.Value is not (-1 or 0)) return;
+            var level = _roomLevel;
+            foreach (var (zone, inside) in _regions) {
+                if (zone && zone.isActiveAndEnabled && zone.OverlapPoint((Vector2) _hero.position + delta)) {
+                    level = inside;
+                    break;
+                }
+            }
+            if (level == _level.Value || level is not (-1 or 0)) return;
+            _previous = _shade.localScale;
+            _shade.localScale = Vector3.one * (level == -1 ? _bright : _normal);
+            _applied = _shade.localScale;
+        }
+    }
 
     // Adapted from Revive.UpdateSpectatorCamera (HKMultiplayerMOD af1e0ef0, MIT).
     // Only change native camera locks. Never send trigger events for the Knight.
@@ -835,13 +921,13 @@ internal sealed partial class BossSpectator {
             Contains(area, target.PlayerObject.transform.position)) orig(camera, area);
     }
 
-    private void UpdateCameraAreas(CameraController camera, Vector2 point) {
+    private void UpdateCameraAreas(CameraController camera, Vector2 point, CameraLockArea[] areas = null) {
         var locks = camera.lockZoneList;
         for (var i = locks.Count - 1; i >= 0; i--) {
             var area = locks[i];
             if (area && !Contains(area, point)) camera.ReleaseLock(area);
         }
-        foreach (var area in _cameraAreas)
+        foreach (var area in areas ?? _cameraAreas)
             if (Contains(area, point) && !locks.Contains(area)) camera.LockToArea(area);
     }
 
@@ -888,7 +974,7 @@ internal sealed partial class BossSpectator {
         if (!next.IsInLocalScene) {
             Follow(_view, _originalFollow);
             UpdateCameraAreas(gm.cameraCtrl, hero.transform.position);
-            if (_vignette) _vignette.localPosition = _vignetteOrigin;
+            _lighting.Offset();
             var status = ObservationClient.Instance.Present(next, hero);
             if (status == ObservationClient.ViewStatus.Live) _lostViews.Clear();
             if (status == ObservationClient.ViewStatus.Lost) {
@@ -918,14 +1004,15 @@ internal sealed partial class BossSpectator {
     private void CaptureView(global::GameManager gm, HeroController hero) {
         _view = gm.cameraCtrl.camTarget;
         _originalFollow = ReflectionHelper.GetField<CameraTarget, Transform>(_view, "heroTransform");
-        if (hero.vignette) {
-            _vignette = hero.vignette.transform;
-            _vignetteOrigin = _vignette.localPosition;
-        }
+        _lighting = new ViewLighting(hero);
+        _cameraAreas = FindCameraAreas();
+    }
+
+    private static CameraLockArea[] FindCameraAreas() {
 #if HK_UNITY6
-        _cameraAreas = Object.FindObjectsByType<CameraLockArea>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        return Object.FindObjectsByType<CameraLockArea>(FindObjectsInactive.Include, FindObjectsSortMode.None);
 #else
-        _cameraAreas = Object.FindObjectsOfType<CameraLockArea>(true);
+        return Object.FindObjectsOfType<CameraLockArea>(true);
 #endif
     }
 
@@ -933,13 +1020,7 @@ internal sealed partial class BossSpectator {
         Follow(_view, next.PlayerObject.transform);
         var position = next.PlayerObject.transform.position;
         UpdateCameraAreas(gm.cameraCtrl, position);
-        // PartnerDarkness.Update (HKMultiplayerMOD, MIT) offsets the vignette
-        // by the avatar delta. Only one aperture is needed here. Keep native
-        // darkness, scale and border, including in rooms without a lantern.
-        if (_vignette) {
-            var offset = (Vector2)(position - hero.transform.position);
-            _vignette.position = _vignette.parent.TransformPoint(_vignetteOrigin) + (Vector3)offset;
-        }
+        _lighting.Offset(position - hero.transform.position);
         UiManager.InternalChatBox.SetWatching(!gm.isPaused);
         if (gm.isPaused) _spectatorHud.Hide();
         else _spectatorHud.Show(next.Username, voluntary);
@@ -955,8 +1036,8 @@ internal sealed partial class BossSpectator {
 
     private void ReleaseView(bool restoreTarget = true) {
         if (restoreTarget && _view) Follow(_view, _originalFollow);
-        if (_vignette) _vignette.localPosition = _vignetteOrigin;
-        _vignette = null;
+        _lighting.Offset();
+        _lighting = default;
         var gm = global::GameManager.instance;
         if (restoreTarget && _view && _originalFollow && gm && !gm.IsInSceneTransition && gm.cameraCtrl &&
             gm.cameraCtrl.camTarget == _view)
@@ -1036,6 +1117,8 @@ internal sealed partial class BossSpectator {
         }
         var bodies = hero.GetComponentsInChildren<Collider2D>().Where(b => b.enabled).ToArray();
         foreach (var body in bodies) body.enabled = false;
+        var lighting = new ViewLighting(hero, true);
+        CameraLockArea[] deathAreas = null;
         GameObject following = null;
         Vector3? victorySpot = null;
         var epilogue = false;
@@ -1055,6 +1138,9 @@ internal sealed partial class BossSpectator {
                         yield return null;
                         continue;
                     }
+                    lighting.Offset();
+                    lighting = new ViewLighting(hero, true);
+                    deathAreas = null;
                     room = active;
                     stamp = _client.UpdateManager.Room;
                     retry = RetryLease;
@@ -1125,12 +1211,20 @@ internal sealed partial class BossSpectator {
                         Follow(target, originalFollow);
                         following = null;
                     }
-                    if (following && target.mode == CameraTarget.TargetMode.FREE)
-                        target.mode = followMode;
+                    lighting.Offset(following ? (Vector2) (following.transform.position - hero.transform.position) : null);
+                    if (following) {
+                        // A real death disables the Knight's trigger colliders and
+                        // releases its lock, even if the survivor is still inside.
+                        deathAreas ??= FindCameraAreas();
+                        UpdateCameraAreas(camera, following.transform.position, deathAreas);
+                        if (target.mode == CameraTarget.TargetMode.FREE)
+                            target.mode = camera.lockZoneList.Count > 0 ? CameraTarget.TargetMode.LOCK_ZONE : followMode;
+                    }
                 }
                 yield return null;
             }
         } finally {
+            lighting.Offset();
             _carryingDeath = false;
             if (inputHeld) UiManager.InternalChatBox.SetWatching(false);
             _spectatorHud.Hide();

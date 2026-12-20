@@ -1,5 +1,5 @@
-Hollow Knight Seamless Co-op · Windows Steam test build · @VERSION
-Game 1.5.12620 | Use compatible co-op builds | External Steam qualification is pending
+Hollow Knight Seamless Co-op · Windows Steam public beta · @VERSION
+Game 1.5.12620 | Use compatible co-op builds
 
 Steam on Windows · Setup package
 1. Close the game and any mod managers. Wait until Steam Cloud is up to date. If it reports a conflict, keep both versions and stop. Keep your usual Windows account, saves and Cloud setting.
@@ -8,8 +8,12 @@ Steam on Windows · Setup package
 4. Click Install. If Setup already manages this installation, choose Update in the same folder. Wait for the local scenery index to finish. This can take a few minutes. No game art is downloaded or shared.
 5. Click Play in Steam. Look for @VERSION at the top left of the title screen. No commands or launch options are needed.
 
-Offline update for both sources. Exit the game, extract the new full package and select Update in the same game folder. Keep the backup. If interrupted, run Setup again before playing.
-Nexus packages use offline updates only. Where Mod updates is available, choose Check or Open offline update. Check the version and size, then confirm installation. Turn off checks or opt into test releases in Mod settings.
+Updating from rc.24
+Use the full package for your first update from rc.24 and for every Nexus update. This offline method also works for later GitHub versions. Close the game, extract the new full package, run Setup.exe and choose Update for the same game folder. Keep the backup. If interrupted, run Setup again before playing.
+
+In-game updates for the GitHub public beta
+Starting with rc.25, the mod checks the GitHub API for stable releases and prereleases by default when the title screen is idle. This check sends no player data. Under Options → Mods → Hollow Knight Seamless Co-op → Mod updates, you can turn off Check at startup or Test releases independently.
+On the title screen, choose Seamless Co-op → Mod updates. The button reads Update available if a newer version is found. Review the version and size, then choose Download update. After verification, choose Quit and install to confirm separately or Later to keep playing.
 
 If an earlier test used special launch options, finish that test using its original instructions before installing. Use only one installation method. Manual package users can skip to “Manual package only” below.
 
@@ -37,7 +41,8 @@ Teammates and signals
 Pause > Teammates > Gear shows health, Soul, Nail upgrades, notches and equipped charms. Options → Mods → Hollow Knight Seamless Co-op → Personal settings lets you turn on off-screen arrows. Open Signals there to remap controls or mute signal sounds. You still receive signals if you turn off sending.
 1 ↑ Rally   2 ← Heal   3 → Attack   4 ↓ Question mark
 Hold L3 and flick the right stick. Center it before the next signal. Release L3 to close. Heal is a request only.
-Open your own map to see names and shared pins in visible rooms. Both Knights need Wayward Compass by default. Hosts can change this under Hosting options → Teammates on map. Only the owner spends or removes their pins. In another room, a signal shows the sender without a direction.
+Signals from other rooms briefly point toward the sender’s room, even without a map or compass. If the direction is unknown, you still see who sent the signal.
+Open your own map to see names and shared pins in visible rooms. Both Knights need Wayward Compass by default. Hosts can change this under Hosting options → Teammates on map. Only the owner spends or removes their pins.
 
 Spectating and appearance
 Pause → Teammates → Spectate follows a living teammate in this room or a supported exploration room. Your Knight stays behind and can take damage. Use the switch and exit buttons shown on screen. Dreams, cinematics, Pantheons and additional scenes are unsupported. Some scenery or effects may differ. Boss rooms may show only part of the fight. If a teammate stops sending updates for eight seconds, you switch to another available teammate or leave spectator view.

@@ -9,7 +9,12 @@ internal enum Round : byte { Idle, Invitations, Countdown, Live }
 internal enum Entry : byte { Pending, Accepted, Declined, Out, Outside }
 // Impact is an optional, server-only presentation receipt. Older readers
 // ignore it. No change to offer, confirmation, pushes or board layouts.
-internal enum Move : byte { Status, Mode, Invite, Reply, Leave, Contact, Confirm, Board, Check, Push, Pay, Impact }
+internal enum Move : byte {
+    Status, Mode, Invite, Reply, Leave, Contact, Confirm, Board, Check, Push, Pay, Impact,
+    // Optional commands on the existing authenticated visit channel. Earlier
+    // readers reject unknown opcodes. No change to round or Full Sync packets.
+    TravelHello, TravelSetting, TravelToggle, TravelAsk, TravelQuery, TravelAnswer, TravelResult
+}
 
 [Flags]
 internal enum Condition : byte {
@@ -61,6 +66,11 @@ internal static class Combat {
         op = (Move) bytes[0];
         match = BitConverter.ToUInt32(bytes, 9);
         var length = op switch {
+            Move.TravelHello => 0,
+            Move.TravelSetting or Move.TravelToggle => 1,
+            Move.TravelAsk => 6,
+            Move.TravelQuery => 2,
+            Move.TravelAnswer or Move.TravelResult => 10,
             Move.Status => 7,
             Move.Mode => 5,
             Move.Invite or Move.Leave => 0,

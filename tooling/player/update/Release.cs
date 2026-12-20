@@ -50,10 +50,11 @@ internal sealed class Release {
         // wildcards, offsets, executable directives or user-supplied path mapping.
         var lines = new UTF8Encoding(false, true).GetString(data).Split('\n');
         if (lines.Length != 19 || lines[18] != "" || lines[0] != Platform || lines[1] != trust.Layout ||
-            lines[2] != track || track != "stable" && track != "preview") throw new Failure("platform");
+            track != "stable" && track != "preview" ||
+            lines[2] != track && !(track == "preview" && lines[2] == "stable")) throw new Failure("platform");
         var result = new Release { Id = Sha256(data), Version = lines[3], Notes = lines.Skip(7).Take(11).ToArray() };
         try {
-            if ((ReleaseVersion.Parse(result.Version).Length == 3) != (track == "stable")) throw new Failure("platform");
+            if ((ReleaseVersion.Parse(result.Version).Length == 3) != (lines[2] == "stable")) throw new Failure("platform");
         } catch (FormatException) {
             throw new Failure("invalid");
         }

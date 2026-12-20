@@ -1,23 +1,33 @@
-# Building Public Beta 0.5.0-rc.24
+# Building Public Beta 0.5.0-rc.25
 
-This is a source snapshot by NOON, dated 18 December 2026. It contains the modified HKMP client and embedded host, SSMP adaptations, installer and diagnostic sources, lockfiles, signal artwork, build inputs and third-party notices. No private checkout or original Git history is needed to build the mod.
+This source snapshot by NOON is dated 20 December 2026. It contains the modified HKMP client and embedded host, SSMP adaptations, installer, updater and diagnostic sources, lockfiles, signal artwork, build inputs and third-party notices. You can build the mod from this checkout without original Git history or a signing key.
 
 ## Mod and embedded host
 
 Use Windows x64, [SDK 8.0.428](https://dotnet.microsoft.com/download/dotnet/8.0) and your own **Steam Hollow Knight 1.5.12620** files. The expected references include the matching Modding API, MonoMod and MMHOOK assemblies. To obtain those, use the public beta Setup on a development installation, let it finish and use its prepared `hollow_knight_Data\Managed` folder. Keep these files private. Ordinary players can skip this page.
 
-In PowerShell, from the source root, substitute the actual absolute path.
+Run the following in PowerShell from the repository root. Set `$managed` to your own prepared directory. The GitHub build embeds the public updater pin.
 
 ```powershell
 $managed = 'X:\your-game-folder\hollow_knight_Data\Managed'
-dotnet build HKMP/HKMP.csproj -c Release -p:HollowKnightUnity6=true "-p:References=$managed" -p:RestoreLockedMode=true
+$pin = (Resolve-Path -LiteralPath 'tooling/player/github-update/pin.txt').Path
+dotnet build HKMP/HKMP.csproj -c Release -p:HollowKnightUnity6=true "-p:References=$managed" "-p:SeamlessUpdatePin=$pin" -p:RestoreLockedMode=true
 ```
 
-The output is `HKMP/bin/Release/netstandard2.1/HKMP.dll`. BouncyCastle.Cryptography 2.5.1 is pinned. The build does not deploy. To test a modification, close the game, retain the original module and substitute your build in the development installation's `Managed\Mods\SeamlessCoop` directory. Keep the platform and its dependencies intact. Restore the original module before asking Setup to verify or remove the installation. Test changed network code only with matching peers. No signing key or update pin is needed.
+The output is `HKMP/bin/Release/netstandard2.1/HKMP.dll`. BouncyCastle.Cryptography 2.5.1 is pinned. The build does not deploy. Omit the `$pin` line and the `SeamlessUpdatePin` argument for a local build with update checks disabled. This also works from the embedded `Source.zip`, which omits the release-specific metadata.
+
+For testing, close the game, retain the original module and substitute your build in the development installation's `Managed\Mods\SeamlessCoop` directory. Keep the platform and dependencies intact. Restore the original module before running Setup to verify or remove the installation. Test network changes with matching peers.
+
+## GitHub updater
+
+- [pin.txt](tooling/player/github-update/pin.txt) contains the SHA-256 of the matching `SeamlessUpdate.exe` and a flag of `0` for a single source. Use the companion from the rc.25 Setup ZIP. The mod checks its digest before launch.
+- [policy.json](tooling/player/github-update/policy.json) contains the production public key, GitHub source and supported platform layout embedded in the companion. See [release.py](tooling/player/release.py) for the companion's build inputs. Both files are public. The private key is excluded from public builds. The raw public key has SHA-256 `d6fa75ca6c9d02ddf271241be02cdcd7a58b56661b223768e5b0591e0435be3c`.
+- The companion resolves version tags only in the pinned repository. The release carries `Update-release.signed`, `Update-HKMP.bin` and `Update-BouncyCastle.Cryptography.bin`. The two binary assets are the original mod and dependency bytes in manifest order. Keep compatible companion and layout pins across incremental releases. A change to either requires a new full installer.
+- The companion uses the public GitHub Releases API without credentials or player data. It verifies the Ed25519 signature on the release manifest and the length and SHA-256 of each changed file. Incremental updates cover `HKMP.dll` and `BouncyCastle.Cryptography.dll`. Changes to the updater, public key, distribution source or platform require a new full Setup.
 
 ## Optional Windows tools
 
-The full unmodified package pipeline in `tooling/player/package.py` expects private verification reports. The following shorter route uses its compiler function and the exact public release manifest [rc24-plan.json](tooling/player/rc24-plan.json) embedded in Setup. The manifest contains file names, version and hashes, not game content. Obtain the independent Setup ZIP from this release, verify its SHA-256, and extract it outside the checkout. Use Python 3.12 and the .NET Framework 4.7.2 reference assemblies (the 1.0.3 Microsoft.NETFramework.ReferenceAssemblies.net472 NuGet package, under `build/.NETFramework/v4.7.2`). Provide the directory containing `dotnet.exe` and the reference directory containing `mscorlib.dll`.
+The full packaging pipeline in [package.py](tooling/player/package.py) expects local verification reports. The public helper uses its compiler function and the [rc.25 Setup manifest](tooling/player/rc25-plan.json). Obtain the independent Setup ZIP from this release, verify its SHA-256, and extract it outside the checkout. Use Python 3.12 and the .NET Framework 4.7.2 reference assemblies (the 1.0.3 Microsoft.NETFramework.ReferenceAssemblies.net472 NuGet package, under `build/.NETFramework/v4.7.2`). Provide the directory containing `dotnet.exe` and the reference directory containing `mscorlib.dll`.
 
 ```powershell
 python tooling/player/build_public.py "X:\extracted-setup" "X:\dotnet" "X:\net472-reference-directory" "X:\new-output"
@@ -30,4 +40,4 @@ This compiles Setup, Diagnostics and the manual preparation executable into a ne
 - [BUILD.txt](BUILD.txt) is the build note included in Source.zip. Installation generates patched assemblies from local game files using [hk-modding/api](https://github.com/hk-modding/api/tree/468f579f25e63da2188f39fe5ece15c25d2854d7). Source inputs and compiler arguments for Setup and Diagnostics are in [package.py](tooling/player/package.py).
 - The optional scenery preparation utility is built from [prepare_views.py](tooling/player/prepare_views.py). See `view_reader` in package.py for the PyInstaller command, included DLL and excluded packages. Dependencies and versions are listed in BUILD.txt and [notices](docs/licenses). Generated local indices must stay private.
 - [Scoped repacker build](tooling/repacker/README.md) · [Third-party credits](THIRD_PARTY.md) · [LGPL 2.1](LICENSE). This fork modifies networking, progression, combat, saves, controls and presentation. HKMP and SSMP retain LGPL-2.1-or-later terms. Recipients may modify and rebuild those components under those terms. Game files and third-party art are outside that grant.
-- Each independent player ZIP includes the same `Source.zip` (SHA-256 `eadc575a6c42502d482464f20012f851f2c73ab8fea38e8a2ccd82c980144f18`). This repository adds public documentation, notices, the repacker patch, manifest and optional build helper. The compiled source, lockfiles and project inputs match that archive.
+- Both the Setup and Manual ZIPs include the same `Source.zip` (SHA-256 `009c407d96599dc89640849c21da692d0a7264dc3f12b4c8ce43d443d95eac49`). This repository adds public documentation, notices, the repacker patch, Setup manifest, updater metadata and optional build helper. The compiled source, lockfiles and project inputs match that archive.

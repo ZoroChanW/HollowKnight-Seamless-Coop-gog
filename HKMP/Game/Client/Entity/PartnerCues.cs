@@ -4,11 +4,13 @@ using System;
 using System.Collections.Generic;
 using Hkmp.Networking.Packet.Data;
 using Hkmp.Ui;
+using Hkmp.Ui.Resources;
 using InControl;
 using MonoMod.Cil;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using Object = UnityEngine.Object;
 using static Hkmp.Ui.UiManager;
 
 namespace Hkmp.Game.Client.Entity;
@@ -20,6 +22,7 @@ internal sealed partial class PartnerTools {
     private readonly SignalSound _sounds = new();
     private PlayMakerFSM _gameHudSlide;
     private SignalWheel _wheel;
+    private Image _marker, _shadeTip, _shadeIcon;
     private bool _choosing, _armed, _returning;
     private float _nextSignal;
     private uint _serial;
@@ -150,6 +153,8 @@ internal sealed partial class PartnerTools {
         track.Serial = serial;
         track.Visit = packet.Token;
         track.SameRoom = peer.IsInLocalScene;
+        track.Bearing = !track.SameRoom && Get(peer) is { } other
+            ? MapManager.SignalBearing(_local.MapRoom, other.MapRoom) : default;
         Pop(track, data[0]);
     }
 
@@ -164,6 +169,10 @@ internal sealed partial class PartnerTools {
         foreach (var track in _cues.Values) track.Dispose();
         _cues.Clear();
         _self.Dispose();
+        if (_marker) Object.Destroy(_marker.gameObject);
+        if (_shadeIcon) Object.Destroy(_shadeIcon.gameObject);
+        if (_shadeTip) Object.Destroy(_shadeTip.gameObject);
+        _marker = _shadeIcon = _shadeTip = null;
         _sounds.Clear();
         _wheel?.Dispose();
         _wheel = null;
@@ -210,7 +219,60 @@ internal sealed partial class PartnerTools {
         return false;
     }
 
-    private void UpdateCues(HeroController hero, global::GameManager gm) {
+    private static void Tip(ref Image image, Vector2 at, float angle, Color tint) {
+        if (!image) {
+            image = SignalTrack.Image("Local pointer", 26);
+            image.sprite = TextureManager.SignalTip;
+        }
+        SignalTrack.Place(image, at, Vector2.one, angle, tint);
+    }
+
+    private void LocalPointers(bool show, Camera camera, HeroController hero, SharedShades shades) {
+        if (show && Settings.SelfMarker && hero.acceptingInput && !hero.controlReqlinquished) {
+            var at = camera.WorldToViewportPoint(hero.transform.position + Vector3.up * .86f);
+            Tip(ref _marker, new Vector2(at.x * 1920, at.y * 1080), -90, new Color(1f, .8f, .18f));
+        } else if (_marker) _marker.gameObject.SetActive(false);
+
+        // Native markers can be a floor below the arena. Use only the
+        // owner's current live generation, never the saved origin of a kill.
+        if (show && shades.OwnBody is { } body) {
+            var point = camera.WorldToViewportPoint(body.position);
+            var outside = point.x < 0 || point.x > 1 || point.y < 0 || point.y > 1;
+            if (outside || shades.Multiple) {
+                // Multiple Knights can get exactly the same native Shade spawn.
+                // Mark just this owner's actor without moving either enemy.
+                var at = new Vector2(point.x * 1920, point.y * 1080 + 87);
+                if (outside) {
+                    var dir = new Vector2((point.x - .5f) * 1920, (point.y - .5f) * 1080).normalized;
+                    at = SignalTrack.Edge(dir);
+                    if (at.x < 515 && at.y > 765) at.y = 765;
+                    Tip(ref _shadeTip, at, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg, new Color(.66f, .8f, 1));
+                    at -= dir * 38;
+                } else {
+                    if (_shadeTip) _shadeTip.gameObject.SetActive(false);
+                    at.x = Mathf.Clamp(at.x, 36, 1884);
+                    at.y = Mathf.Min(at.y, at.x < 515 ? 745 : 1040);
+                }
+                if (!_shadeIcon) {
+                    var map = global::GameManager.instance.gameMap;
+                    var marker = map ? map.GetComponent<GameMap>().shadeMarker : null;
+                    var sprite = marker ? marker.GetComponentInChildren<SpriteRenderer>(true) : null;
+                    if (sprite && sprite.sprite) {
+                        _shadeIcon = SignalTrack.Image("My Shade", 48);
+                        _shadeIcon.sprite = sprite.sprite;
+                        _shadeIcon.preserveAspect = true;
+                    }
+                }
+                if (_shadeIcon) SignalTrack.Place(_shadeIcon, at, Vector2.one, 0, Color.white);
+                _captionBounds.Add(new Rect(at.x - 60, at.y - 60, 120, 120));
+                return;
+            }
+        }
+        if (_shadeTip) _shadeTip.gameObject.SetActive(false);
+        if (_shadeIcon) _shadeIcon.gameObject.SetActive(false);
+    }
+
+    private void UpdateCues(HeroController hero, global::GameManager gm, SharedShades shades) {
         var camera = GameCameras.instance ? GameCameras.instance.mainCamera : null;
         var view = ObservationClient.Instance;
         var watch = SessionMenu.Spectator;
@@ -221,6 +283,7 @@ internal sealed partial class PartnerTools {
         ReadInput(show && !watching);
         _wheel?.Draw(_choosing);
         _captionBounds.Clear();
+        LocalPointers(show && !watching, camera, hero, shades);
         var prompt = ConversationSubtitle.Prompt;
         if (show && !view.RemoteView && prompt && prompt.isActiveAndEnabled) {
             var point = camera.WorldToViewportPoint(prompt.transform.position);

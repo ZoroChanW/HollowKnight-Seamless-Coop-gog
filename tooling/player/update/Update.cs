@@ -7,6 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 using static SeamlessCoop.Setup.GameFiles;
 using static SeamlessCoop.Setup.Transaction;
@@ -79,8 +80,8 @@ internal sealed class Update {
         return data;
     }
 
-    private byte[] Download(string root, string asset, int size, bool exact) {
-        var location = new Uri(root + "/" + _track + "/" + asset);
+    private byte[] Download(string address, int size, bool exact) {
+        var location = new Uri(address);
         var timer = Stopwatch.StartNew();
         for (var redirect = 0; redirect <= 2; redirect++) {
             if ((!_trust.Development || !location.IsLoopback) && location.Scheme != Uri.UriSchemeHttps ||
@@ -141,15 +142,65 @@ internal sealed class Update {
         Store(name + ".bin", data);
     }
 
+    // Adapted from HKMultiplayerMOD UpdateCheck.Fetch (09e8ae3, MIT).
+    // GitHub's latest endpoint omits betas. Only take a canonical version from
+    // the listing. Never follow a remote asset URL or use unsigned file data.
+    internal static string GitHubRepository(string root) {
+        var match = Regex.Match(root, @"\Ahttps://github\.com/([\w.-]+/[\w.-]+)/releases/download\z");
+        return match.Success ? match.Groups[1].Value : null;
+    }
+
+    private sealed class Listing {
+        public bool draft { get; set; }
+        public bool prerelease { get; set; }
+        public string tag_name { get; set; }
+    }
+
+    internal static string Newest(string json, bool preview) {
+        var serializer = new JavaScriptSerializer { MaxJsonLength = 4194304, RecursionLimit = 16 };
+        string best = null;
+        foreach (var item in serializer.Deserialize<Listing[]>(json)) {
+            if (item == null || item.draft || item.prerelease && !preview || item.tag_name == null ||
+                item.tag_name.Length > 97 || !Regex.IsMatch(item.tag_name,
+                    @"\Av(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}(?:-rc\.(?:0|[1-9][0-9]*))?\z")) continue;
+            var version = item.tag_name.Substring(1);
+            if (item.prerelease != version.Contains("-rc.")) continue;
+            if (best == null || ReleaseVersion.Compare(version, best) > 0) best = version;
+        }
+        return best ?? throw new Failure("current");
+    }
+
+    private string Discover(string repository) {
+        var preview = _track == "preview";
+        var api = "https://api.github.com/repos/" + repository + "/releases";
+        try {
+            var response = Download(api + (preview ? "?per_page=20" : "/latest"), 4194304, false);
+            var json = new UTF8Encoding(false, true).GetString(response);
+            return Newest(preview ? json : "[" + json + "]", preview);
+        } catch (WebException e) when (!preview && e.Response is HttpWebResponse { StatusCode: HttpStatusCode.NotFound }) {
+            e.Response.Dispose();
+            throw new Failure("current");
+        }
+    }
+
     internal void Online(string requested, bool mirror) {
         if (mirror && _trust.Roots.Length < 2) throw new Failure("network");
         var root = _trust.Roots[mirror ? 1 : 0];
-        var index = Download(root, "release.signed", Release.Limit + 88, false);
+        var path = root + "/" + _track + "/";
+        string version = null;
+        if (GitHubRepository(root) is { } repository) {
+            version = Discover(repository);
+            if (ReleaseVersion.Compare(version, Current) <= 0) throw new Failure("current");
+            path = root + "/v" + version + "/Update-";
+        }
+        var index = Download(path + "release.signed", Release.Limit + 88, false);
         ReadIndex(index, requested);
+        if (version != null && Offer.Version != version) throw new Failure("invalid");
         if (requested == null) return;
         foreach (var name in Release.Names.Where(Changed)) {
             var file = Offer.Files[name];
-            StoreAsset(name, Download(root, file.Hash + ".bin", file.Size, true));
+            var asset = version == null ? file.Hash : Path.GetFileNameWithoutExtension(name);
+            StoreAsset(name, Download(path + asset + ".bin", file.Size, true));
         }
         Store("release.signed", index);
     }

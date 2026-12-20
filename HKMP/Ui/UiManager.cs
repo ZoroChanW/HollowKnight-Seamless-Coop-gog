@@ -171,6 +171,7 @@ internal partial class UiManager : IUiManager {
 
     public UiManager(ModSettings modSettings, NetClient netClient) {
         _modSettings = modSettings;
+        if (UpdateClient.Enabled) modSettings.InitializeUpdateChannel(UpdateClient.Version);
         _netClient = netClient;
     }
     

@@ -11,7 +11,7 @@ namespace Hkmp.Game.Client.Entity;
 
 // Player, room and lifecycle adapters for FriendlyDuel.Press, DeclineInvite,
 // Together and OnHit (HKMultiplayerMOD a0dfef8, MIT, Yesid Robayo).
-internal sealed class KnightCombat {
+internal sealed partial class KnightCombat {
     internal static KnightCombat Instance { get; } = new();
     private sealed class Member {
         internal ushort Id;
@@ -139,6 +139,7 @@ internal sealed class KnightCombat {
 
     internal void LeaveRoom() {
         _packets.Clear();
+        ResetTravel();
         if (_visit == 0) return;
         _me = null;
         _peers = null;
@@ -204,6 +205,7 @@ internal sealed class KnightCombat {
             });
         }
         while (_packets.TryDequeue(out var packet)) Apply(packet);
+        UpdateTravel();
         MatchCasting.Tick(Playing);
         if (_phase == Round.Live) {
             var masks = Playing ? (_me.Hp + Combat.Mask - 1) / Combat.Mask : 0;
@@ -252,6 +254,10 @@ internal sealed class KnightCombat {
     private void Apply(Observation packet) {
         if (!Combat.Open(packet, Login, _visit, out var reader, out var op, out var match)) return;
         using (reader) {
+            if (op >= Move.TravelHello) {
+                OnTravel(op, match, reader);
+                return;
+            }
             if (op == Move.Board) {
                 if (packet.Sequence <= _board) return;
                 _board = packet.Sequence;

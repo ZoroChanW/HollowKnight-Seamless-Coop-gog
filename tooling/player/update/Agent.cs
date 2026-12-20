@@ -6,6 +6,10 @@ using System.Text;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
+// This helper is built with csc directly. Opt in to the platform HTTPS
+// defaults for the framework we target, just as an SDK project would.
+[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2")]
+
 namespace SeamlessCoop.Setup;
 
 // Only the locally built, pinned helper starts. The game passes a mode, a

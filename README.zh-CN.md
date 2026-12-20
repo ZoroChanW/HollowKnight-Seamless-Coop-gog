@@ -18,7 +18,7 @@
 
 > **找不到 Setup.exe？** 绿色 **Code → Download ZIP** 下载的是源码。请点上方安装包按钮。
 
-[安装或更新](#安装或更新) · [邀请朋友](#邀请朋友) · [本次更新](CHANGELOG.zh-CN.md) · [文件校验](https://zhengwunoon-collab.github.io/HollowKnight-Seamless-Coop/checksums/) · [反馈问题](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/issues/new/choose) · [English](README.md)
+[常见问题](FAQ.zh-CN.md) · [安装或更新](#安装或更新) · [邀请朋友](#邀请朋友) · [本次更新](CHANGELOG.zh-CN.md) · [文件校验](https://zhengwunoon-collab.github.io/HollowKnight-Seamless-Coop/checksums/) · [反馈问题](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/issues/new/choose) · [English](README.md)
 
 **NOON** 制作的《空洞骑士》非官方联机模组。最多六名骑士可以一起推进战役，也可以分头探索、相约打 Boss。房主保存共同世界，每位玩家在该战役中保留自己的角色、装备和吉欧。
 

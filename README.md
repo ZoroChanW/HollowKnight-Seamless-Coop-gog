@@ -21,7 +21,7 @@
 > **找不到 Setup.exe？** 绿色 **Code → Download ZIP** 下载的是源码。请点上方安装包按钮。<br>
 > **Missing Setup.exe?** The green **Code → Download ZIP** gives you source code. Use the Setup button above.
 
-[What's new](CHANGELOG.md) · [SHA-256](https://zhengwunoon-collab.github.io/HollowKnight-Seamless-Coop/checksums/) · [Report a bug](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/issues/new/choose)
+[常见问题](FAQ.zh-CN.md) · [FAQ](FAQ.md) · [What's new](CHANGELOG.md) · [SHA-256](https://zhengwunoon-collab.github.io/HollowKnight-Seamless-Coop/checksums/) · [Report a bug](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/issues/new/choose)
 
 Play the original **Hollow Knight** with up to six Knights. Split up to explore, then regroup for a boss. The host keeps the world. Each player keeps their own character, equipment and Geo in that campaign. This unofficial mod is by **NOON**.
 

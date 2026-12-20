@@ -212,9 +212,12 @@ internal sealed partial class KnightCombat {
             _view.Tick(players, _alive, _fallen, Playing, Eliminated, Mathf.Min(masks, real - blue),
                 Mathf.Max(0, masks - (real - blue)));
             _viewing = true;
-        } else if (_viewing) {
-            _view.Clear();
-            _viewing = false;
+        } else {
+            if (_viewing) {
+                _view.Clear();
+                _viewing = false;
+            }
+            _view.UpdateAvatars(players);
         }
         CombatHud.Tick();
         if (!Supported || !Playing && Mode == 0 || (flags & Condition.Touch) == 0 || Eliminated || Countdown > 0)

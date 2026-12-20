@@ -35,14 +35,16 @@ Everyone needs their own copy of **Steam Hollow Knight 1.5.12620**, Windows x64,
 
 ## Install or update
 
-**Coming from rc.24?** Download the full Setup ZIP, run the new `Setup.exe` once and choose **Update** in the same game folder. Continue with your existing co-op saves. This step adds the in-game updater.
+**Already on GitHub rc.26?** At the title screen, open **Seamless Co-op → Mod updates → Download update**, then **Quit and install**. You can use the new single-player options without opening a save or downloading Setup.
+
+**Use the full Setup ZIP** for a first install, rc.24, offline updates or installation conflicts. Download it also if you need the new standalone `Setup.exe` or `Diagnostics.exe`. In-game updates leave the extracted tools unchanged.
 
 1. Close the game and any mod managers. Wait for Steam Cloud to finish. If it reports a conflict, keep both copies and resolve it first. [Back up each player's co-op profile](#saves-and-privacy).
 2. Extract the **entire Setup ZIP** outside the game folder. Run the new `Setup.exe` and confirm the game folder. Choose **Install** for a new installation or **Update** for an existing one.
 3. Allow a few minutes for Setup to build the local scenery index. Launch from Steam and check that everyone sees the same mod version on the title screen.
 4. Keep the extracted folder and `SeamlessCoop-Backup`. Use **Uninstall** in Setup to return to the original game.
 
-Setup supplies the matching runtime. If it flags an existing API, restore the supported stock files with the manager that installed it. Never overwrite a conflict or run two multiplayer mods together. No Steam launch options or separate Windows account are needed.
+Setup reuses matching dependencies. If it asks to replace a different version of `Mono.Cecil.dll`, review the list and confirm to back up the originals. Uninstalling with Setup restores them. If Setup still flags a modified game or a conflicting mod, use the original mod manager to restore the game or disable the conflict. Keep only one multiplayer mod active.
 
 <details>
 <summary>Advanced · Manual installation</summary>
@@ -71,11 +73,13 @@ By default, once the title screen is idle, the mod checks GitHub's public Releas
 
 ## Saves and privacy
 
-While installed, even solo slots use a separate local profile. Back up `%LOCALAPPDATA%\SeamlessCoopSteam\Profile` with the game closed. It holds your identity, settings and saves. Keep it private. Steam Cloud continues to handle vanilla data and does **not** back up the co-op profile.
-
-Use **Copy a vanilla save** in an empty co-op slot to start a new campaign from a read-only copy. Progress in the copies stays separate. Uninstalling restores access to the original slots and leaves your co-op profile intact. Achievements and some system preferences can be shared.
+- **Start Game** reads and writes the original save slots. If prompted, choose **Original game saves** or **Earlier solo saves (Seamless Co-op)**. The two sets stay separate even if they use the same slot number.
+- **Seamless Co-op** keeps campaigns separate. To start a new campaign with existing progress, choose **Copy a vanilla save** in an empty co-op slot. The original and its backups stay untouched. Later progress is independent.
+- With the game closed, back up `%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight` and `%LOCALAPPDATA%\SeamlessCoopSteam\Profile`. The second folder holds your co-op identity, settings, campaigns and earlier solo saves. Keep it private. Steam Cloud does not back it up. Uninstalling leaves both folders intact. Achievements and some preferences may be shared.
 
 If you select a custom skin, supported PNG sheets can be sent to requesting teammates. Use only artwork you have permission to share. Stay with the original appearance to avoid sharing custom art.
+
+In crowded rooms, open **Options → Mods → Hollow Knight Seamless Co-op → Personal settings**. Adjust **Teammate transparency** (0–80%, default 0%) next to **Mark my Knight**. Only your view changes.
 
 ## Limits and help
 

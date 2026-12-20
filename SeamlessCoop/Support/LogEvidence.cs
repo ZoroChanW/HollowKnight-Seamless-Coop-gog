@@ -19,6 +19,7 @@ internal sealed class LogEvidence {
     internal string Api { get; private set; }
     internal string Route { get; private set; }
     internal int Ping { get; private set; } = -1;
+    private int _links;
     internal int Exceptions { get; private set; }
     internal int Rows => _events.Count + _samples.Count;
     internal int Sources { get; private set; }
@@ -28,7 +29,7 @@ internal sealed class LogEvidence {
         @"((?:[01][0-9]|2[0-3])[0-5][0-9][0-5][0-9]) (offer|decline|confirm|private|friends|cancelled|rejected|host|guest|invite|lost|closed|" +
         @"sendError=-?[0-9]{1,6}|health=-?[0-9]{1,5} ack=-?[0-9]{1,6} gap=-?[0-9]{1,8}|" +
         @"app n=# avg=# max=# jitter=# events=# eventAck=# dispatch=# native=# batch=# rx=# full=# frames=# frame=# slow=#|".Replace("#", @"-?[0-9]{1,7}") +
-        @"link sdr=# local=(?<local>-1|[0-9]{1,4}|10000) remote=(?:-1|[0-9]{1,4}|10000) txP=# rxP=# txB=# rxB=# pending=# unacked=# queueUs=#|".Replace("#", @"-?[0-9]{1,8}") +
+        @"link sdr=# local=(?:-1|[0-9]{1,4}|10000) remote=(?:-1|[0-9]{1,4}|10000) txP=# rxP=# txB=# rxB=# pending=# unacked=# queueUs=#|".Replace("#", @"-?[0-9]{1,8}") +
         @"loopback|admitted|disconnect|kicked|route-unavailable|route=(?<route>direct|local|relay|unknown) state=-?[0-9]{1,2} ping=(?<ping>-?[0-9]{1,6}) rx=[0-9]{1,9})\z");
 
     private static readonly Regex SceneCode = new(
@@ -70,13 +71,16 @@ internal sealed class LogEvidence {
                 var m = Steam.Match(line);
                 if (!m.Success) return;
                 var metrics = m.Groups[2].Value;
-                if (m.Groups["route"].Success) {
-                    Route = m.Groups["route"].Value;
-                    Ping = int.Parse(m.Groups["ping"].Value, CultureInfo.InvariantCulture);
-                }
-                if (m.Groups["local"].Success) {
-                    int quality = int.Parse(m.Groups["local"].Value, CultureInfo.InvariantCulture);
-                    if (quality >= 0) metrics += " lossEstimateBp=" + (10000 - quality).ToString(CultureInfo.InvariantCulture);
+                // SampleRoute emits one app window, followed by one route per peer.
+                // Preserve every anonymous row but never summarize a lobby by its last peer.
+                if (metrics.StartsWith("app ", StringComparison.Ordinal)) {
+                    _links = 0;
+                    Route = null;
+                    Ping = -1;
+                } else if (m.Groups["route"].Success || metrics == "route-unavailable") {
+                    var single = ++_links == 1 && m.Groups["route"].Success;
+                    Route = single ? m.Groups["route"].Value : null;
+                    Ping = single ? int.Parse(m.Groups["ping"].Value, CultureInfo.InvariantCulture) : -1;
                 }
                 var row = m.Groups[1].Value + " " + metrics;
                 if (metrics.Contains("=")) Keep(_samples, row, 72);

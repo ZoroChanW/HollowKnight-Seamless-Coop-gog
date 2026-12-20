@@ -45,6 +45,8 @@ internal sealed class Installer {
 
     private string Target(string name) => Path.Combine(_managed, name);
     private string Original(string name) => Path.Combine(_backup, name);
+    private string Previous(string name) => Original("previous-" + name);
+    internal Func<string, bool> ConfirmReplacement { get; set; }
     internal bool Installed => File.Exists(_receipt);
     internal bool PrepareOnly => _plan.manual && !Installed;
 
@@ -80,23 +82,44 @@ internal sealed class Installer {
 
     private void CheckMods(bool installed) {
         var mods = Target("Mods");
+        CheckPath(mods);
         if (!Directory.Exists(mods)) return;
-        foreach (var path in Files(mods)) {
-            if (path.StartsWith(Path.Combine(mods, "Disabled") + "\\", StringComparison.OrdinalIgnoreCase) ||
-                !path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)) continue;
-            if (installed && path.Equals(Target(PlatformBuild.ModDir + "HKMP.dll"), StringComparison.OrdinalIgnoreCase)) continue;
-            if (PlatformBuild.Conflicts(path)) throw new Failure("conflict", Path.GetFileName(path));
+        // Match Modding API ModLoader's search depth and exact Disabled exclusion.
+        foreach (var folder in Directory.GetDirectories(mods)) {
+            CheckPath(folder);
+            if (folder == Path.Combine(mods, "Disabled")) continue;
+            foreach (var path in Directory.GetFiles(folder, "*.dll")) {
+                CheckPath(path);
+                if (installed && path.Equals(Target(PlatformBuild.ModDir + "HKMP.dll"), StringComparison.OrdinalIgnoreCase)) continue;
+                if (PlatformBuild.Conflicts(path)) throw new Failure("conflict", Path.GetFileName(path));
+            }
         }
     }
 
-    private HashSet<string> Names() {
-        var names = new HashSet<string> { Core, Lang };
-        foreach (var key in _plan.files.Keys) {
-            if (key.StartsWith("Runtime/")) names.Add(Path.GetFileName(key));
-            if (key.StartsWith("Mod/")) names.Add(PlatformBuild.ModDir + Path.GetFileName(key));
+    // Only platform dependencies in Managed can predate this installation.
+    // Keep their ownership separate from the updater's installed-file receipt.
+    private Dictionary<string, string> ReadPrevious(string record, HashSet<string> shared) {
+        CheckPath(record);
+        if (Directory.Exists(record)) throw new Failure("receipt");
+        var previous = new Dictionary<string, string>();
+        if (File.Exists(record)) {
+            if (new FileInfo(record).Length > 16384) throw new Failure("receipt");
+            try {
+                previous = new JavaScriptSerializer().Deserialize<Dictionary<string, string>>(File.ReadAllText(record));
+            } catch (Exception e) when (e is ArgumentException || e is InvalidOperationException) {
+                throw new Failure("receipt");
+            }
+            if (previous == null || previous.Count == 0 || !shared.IsSupersetOf(previous.Keys))
+                throw new Failure("receipt");
         }
-        foreach (var name in _plan.hooks) names.Add("MMHOOK_" + name);
-        return names;
+        foreach (var name in shared) {
+            var path = Previous(name);
+            CheckPath(path);
+            if (previous.TryGetValue(name, out var expected)) {
+                if (!File.Exists(path) || Sha256(path) != expected) throw new Failure("receipt");
+            } else if (Exists(path)) throw new Failure("receipt");
+        }
+        return previous;
     }
 
     internal void Run(bool remove) => Exclusive(() => Apply(remove));
@@ -108,10 +131,15 @@ internal sealed class Installer {
         CheckPath(_receipt);
         if (!Directory.Exists(_managed) || !File.Exists(Path.Combine(_game, @"hollow_knight_Data\Plugins\x86_64\steam_api64.dll")))
             throw new Failure("choose");
-        var names = Names();
+        var shared = new HashSet<string>(_plan.files.Keys.Where(k => k.StartsWith("Runtime/"))
+            .Select(Path.GetFileName).Concat(_plan.hooks.Select(n => "MMHOOK_" + n)));
+        var names = new HashSet<string>(shared) { Core, Lang };
+        foreach (var key in _plan.files.Keys.Where(k => k.StartsWith("Mod/")))
+            names.Add(PlatformBuild.ModDir + Path.GetFileName(key));
+        var previousRecord = Original("previous.json");
         const string updater = PlatformBuild.ModDir + "SeamlessUpdate.exe";
         var allowed = names.Concat(new[] { PlatformBuild.Views, updater }).Select(Target)
-            .Concat(new[] { Original(Core), Original(Lang), _receipt });
+            .Concat(new[] { Original(Core), Original(Lang), _receipt, previousRecord }).Concat(shared.Select(Previous));
         var transaction = new Transaction(_game, allowed);
         var wasRecovering = transaction.Pending;
         transaction.Recover();
@@ -120,7 +148,12 @@ internal sealed class Installer {
         var installed = Installed;
         if (!installed && (remove || Directory.Exists(_backup))) throw new Failure("receipt");
         var json = new JavaScriptSerializer();
+        var originals = new Dictionary<string, string>();
+        var previous = installed ? ReadPrevious(previousRecord, shared) : new Dictionary<string, string>();
         if (installed) {
+            originals[_receipt] = Sha256(_receipt);
+            if (previous.Count > 0) originals[previousRecord] = Sha256(previousRecord);
+            foreach (var pair in previous) originals[Previous(pair.Key)] = pair.Value;
             var old = json.Deserialize<Dictionary<string, string>>(File.ReadAllText(_receipt));
             if (old == null) throw new Failure("receipt");
             if (old.ContainsKey(updater) && !names.Contains(updater) && !remove) throw new Failure("receipt");
@@ -132,13 +165,19 @@ internal sealed class Installer {
                 CheckPath(Original(file));
                 if (!File.Exists(Original(file)) || Sha256(Original(file)) != _plan.vanilla[file])
                     throw new Failure("receipt");
+                originals[Original(file)] = _plan.vanilla[file];
             }
             foreach (var name in names) {
                 var file = Target(name);
                 CheckPath(file);
                 if (!File.Exists(file) && (name.StartsWith(PlatformBuild.ModDir) ||
                     !remove && name != Core && name != Lang && name != PlatformBuild.Views)) continue;
-                if (!File.Exists(file) || Sha256(file) != old[name]) throw new Failure("changed", name);
+                if (!File.Exists(file)) throw new Failure("changed", name);
+                var digest = Sha256(file);
+                // Steam verification can put the exact stock assemblies back.
+                var stock = (name == Core || name == Lang) && digest == _plan.vanilla[name];
+                if (digest != old[name] && !stock) throw new Failure("changed", name);
+                originals[file] = digest;
                 if (!remove && name == PlatformBuild.ModDir + "HKMP.dll") {
                     var current = System.Diagnostics.FileVersionInfo.GetVersionInfo(file).ProductVersion;
                     try {
@@ -149,9 +188,15 @@ internal sealed class Installer {
                 }
             }
         } else {
+            originals[Target(Core)] = _plan.vanilla[Core];
+            originals[Target(Lang)] = _plan.vanilla[Lang];
             foreach (var name in names) {
-                CheckPath(Target(name));
-                if (name != Core && name != Lang && Exists(Target(name))) throw new Failure("conflict", name);
+                var file = Target(name);
+                CheckPath(file);
+                if (name == Core || name == Lang || !Exists(file)) continue;
+                if (!shared.Contains(name) || !File.Exists(file)) throw new Failure("conflict", name);
+                previous.Add(name, Sha256(file));
+                originals[file] = previous[name];
             }
         }
         if (!remove && _plan.files.ContainsKey("Mod/SeamlessUpdate.exe") && names.Add(updater)) {
@@ -174,19 +219,38 @@ internal sealed class Installer {
             var files = remove ? null : PlatformBuild.Prepare(_package, _plan, work,
                 name => installed && (name == Core || name == Lang) ? Original(name) : Target(name));
             if (!remove && !names.SetEquals(files.Keys)) throw new Failure("payload");
+            if (!installed && previous.Count > 0) {
+                var different = previous.Keys.Where(n => previous[n] != Sha256(files[n])).OrderBy(n => n).ToArray();
+                if (different.Length > 0) {
+                    if (ConfirmReplacement == null) throw new Failure("conflict", different[0]);
+                    if (!ConfirmReplacement(string.Join(", ", different))) throw new OperationCanceledException();
+                    CheckMods(false);
+                }
+            }
+            if (!installed) {
+                CheckPath(_backup);
+                if (Exists(_backup)) throw new Failure("receipt");
+            }
             if (GameProcesses(_game) > 0) throw new Failure("close");
             if (!remove) PrepareProfile();
             var changes = new List<KeyValuePair<string, string>>();
             void Replace(string path, string source) => changes.Add(new KeyValuePair<string, string>(path, source));
             if (!installed) {
                 foreach (var name in new[] { Core, Lang }) Replace(Original(name), Target(name));
+                if (previous.Count > 0) {
+                    foreach (var name in previous.Keys) Replace(Previous(name), Target(name));
+                    var record = Path.Combine(work, "previous.json");
+                    File.WriteAllText(record, json.Serialize(previous));
+                    Replace(previousRecord, record);
+                }
             }
             bool Pending(string name) => name.StartsWith(PlatformBuild.ModDir) &&
                 (PrepareOnly || (remove && !File.Exists(Target(name))));
             // Enable the redirected assembly last. Restore the stock entry point first.
             foreach (var name in names.OrderBy(n => n == Core ? (remove ? -1 : 1) : 0)) {
                 if (Pending(name)) continue;
-                Replace(Target(name), !remove ? files[name] : name == Core || name == Lang ? Original(name) : null);
+                Replace(Target(name), !remove ? files[name] : name == Core || name == Lang ? Original(name) :
+                    previous.ContainsKey(name) ? Previous(name) : null);
             }
             if (!remove) {
                 var record = Path.Combine(work, "installed.json");
@@ -195,14 +259,18 @@ internal sealed class Installer {
                 Replace(_receipt, record);
             } else {
                 foreach (var name in new[] { Core, Lang }) Replace(Original(name), null);
+                foreach (var name in previous.Keys) Replace(Previous(name), null);
+                if (previous.Count > 0) Replace(previousRecord, null);
                 Replace(_receipt, null);
             }
             if (GameProcesses(_game) > 0) throw new Failure("close");
             transaction.Write(changes, () => {
                 if (Inventory() != before) throw new Failure("inventory");
+                foreach (var pair in previous)
+                    if (Sha256(remove ? Target(pair.Key) : Previous(pair.Key)) != pair.Value) throw new Failure("receipt");
                 if (remove && new[] { Core, Lang }.Any(n => Sha256(Target(n)) != _plan.vanilla[n]))
                     throw new Failure("receipt");
-            });
+            }, originals);
         } finally {
             if (!transaction.Pending && (remove || !installed)) RemoveEmpty();
             foreach (var file in Directory.GetFiles(work)) File.Delete(file);

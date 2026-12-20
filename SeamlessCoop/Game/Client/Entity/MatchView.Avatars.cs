@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Hkmp.Ui;
 using UnityEngine;
 
 namespace Hkmp.Game.Client.Entity;
@@ -7,25 +8,32 @@ internal sealed partial class MatchView {
     // Adapted from HKMultiplayerMOD FriendlyDuel.UpdateTargets, EnsureTarget
     // and DestroyTarget(s), a0dfef8, MIT. Scope the view to the actual HKMP
     // avatar, never attach an enemy collider or change Team / global PvP.
-    private enum Role { Opponent, Bystander, Eliminated }
+    private enum Role { Opponent, Bystander, Eliminated, Teammate }
     private static readonly Dictionary<ClientPlayerData, Avatar> Avatars = new();
     private readonly List<ClientPlayerData> _scratch = new();
 
-    private void UpdateAvatars(IEnumerable<ClientPlayerData> peers, HashSet<ushort> alive,
-        HashSet<ushort> fallen, bool playing) {
+    internal void UpdateAvatars(IEnumerable<ClientPlayerData> peers, HashSet<ushort> alive = null,
+        HashSet<ushort> fallen = null, bool playing = false) {
+        var client = ObservationClient.Instance;
+        var fade = client?.Partners.Settings.TeammateTransparency ?? 0;
+        var watch = SessionMenu.Spectator;
+        if (fade != 0 && (client.RemoteView || watch?.Watching != null || watch?.ShowingSpectatorControls == true))
+            fade = 0;
+        if (alive == null && fade == 0 && Avatars.Count == 0) return;
         _scratch.Clear();
         _scratch.AddRange(Avatars.Keys);
         foreach (var peer in peers) {
             if (!peer.IsInLocalScene || !peer.PlayerObject || !peer.PlayerContainer || peer.IsDead) continue;
-            if (!playing && !fallen.Contains(peer.Id)) continue;
-            var role = fallen.Contains(peer.Id) ? Role.Eliminated :
-                alive.Contains(peer.Id) ? Role.Opponent : Role.Bystander;
+            // A match owns visibility while playing. Never stack two fades.
+            var role = fallen?.Contains(peer.Id) == true ? Role.Eliminated :
+                !playing ? Role.Teammate : alive.Contains(peer.Id) ? Role.Opponent : Role.Bystander;
+            if (role == Role.Teammate && fade == 0) continue;
             _scratch.Remove(peer);
             if (!Avatars.TryGetValue(peer, out var view) || view.Body != peer.PlayerObject || view.Role != role) {
                 Forget(peer);
                 Avatars[peer] = view = new Avatar(peer, role);
             }
-            view.Apply();
+            view.Apply(role == Role.Bystander ? .35f : 1f - fade / 100f);
         }
         foreach (var peer in _scratch) Forget(peer);
     }
@@ -56,7 +64,7 @@ internal sealed partial class MatchView {
         private readonly GameObject _crossed;
         private readonly bool _visible;
         private Color _color;
-        private float _alpha, _dimmed = -1f;
+        private float _alpha, _dimmed = -1f, _factor;
 
         internal Avatar(ClientPlayerData peer, Role role) {
             Body = peer.PlayerObject;
@@ -68,7 +76,7 @@ internal sealed partial class MatchView {
                     _body = body;
                     body.enabled = false;
                 }
-            } else if (role == Role.Bystander) {
+            } else if (role is Role.Bystander or Role.Teammate) {
                 _sprite = Body.GetComponent<tk2dSprite>();
             } else {
                 var label = peer.PlayerContainer.transform.Find(PlayerManager.UsernameObjectName);
@@ -106,7 +114,7 @@ internal sealed partial class MatchView {
             return mark;
         }
 
-        internal void Apply() {
+        internal void Apply(float factor) {
             if (_crossed) {
                 var show = _label.enabled && !_label.forceRenderingOff;
                 if (show != _crossed.activeSelf) _crossed.SetActive(show);
@@ -115,12 +123,16 @@ internal sealed partial class MatchView {
                 _color = _name.color;
                 _name.color = Red;
             }
-            if (!_sprite || _sprite.color.a == _dimmed) return;
+            if (!_sprite) return;
             // Adjust only vertex alpha. Leave skin, cloak and flash materials intact.
+            // Rebase on external writes but never multiply our previous output.
             var color = _sprite.color;
-            _alpha = color.a;
-            _dimmed = color.a *= .35f;
+            if (color.a != _dimmed) _alpha = color.a;
+            else if (factor == _factor) return;
+            _factor = factor;
+            color.a = _alpha * factor;
             _sprite.color = color;
+            _dimmed = _sprite.color.a;
         }
 
         internal void Restore() {

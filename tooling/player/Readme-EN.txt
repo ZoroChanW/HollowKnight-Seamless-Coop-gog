@@ -6,6 +6,7 @@ Steam on Windows · Setup package
 2. Check the source and archive hash. Extract everything to a local folder outside the game. Do not run from inside the archive. Requires 64-bit Windows and .NET Framework 4.7.2 or newer.
 3. Open Setup.exe in the standard package and choose your language. Check the detected folder. If needed, click Browse and select the Hollow Knight folder shown by Steam under Manage → Browse local files.
 4. Click Install. If Setup already manages this installation, choose Update in the same folder. Wait for the local scenery index to finish. This can take a few minutes. No game art is downloaded or shared.
+On GitHub rc.26, update from the title screen. For a Mono.Cecil.dll conflict or the latest standalone tools, download the full Setup ZIP. Review the list before approving backup and replacement.
 5. Click Play in Steam. Look for @VERSION at the top left of the title screen. No commands or launch options are needed.
 
 Updating from rc.24
@@ -34,7 +35,7 @@ During play use Pause → Teammates → Ready check → Connection details → H
 In a session open the pause menu and choose Teammates → Ready check → Connection details → Help & feedback.
 
 Saves
-While installed, even the single-player slots use a separate local profile. To copy a starting point, select Copy a vanilla save in an empty co-op slot. The original slot is read only. Neither copy updates the other. Setup does not claim any other identity.
+Start Game opens your original saves. If you played solo with an earlier version, choose Earlier solo saves (Seamless Co-op) to continue those saves. Choose Copy a vanilla save in an empty co-op slot to import a copy without changing the original. The two saves then progress independently.
 Your co-op identity, settings, separate slots and hosted Co-op Saves are in %LOCALAPPDATA%\SeamlessCoopSteam\Profile. Keep each player's folder private and back it up with the game closed. Steam Cloud still handles vanilla data and does not back up this folder. Achievements and some system preferences can be shared.
 
 Teammates and signals
@@ -56,7 +57,7 @@ To add a skin, put a folder containing Knight.png in hollow_knight_Data\Managed\
 Close the game before clearing the optional cache at %LOCALAPPDATA%\SeamlessCoop\AtlasCache. Keep the separate save profile intact.
 
 Uninstall and conflicts
-Close the game. Run Setup.exe, choose Uninstall and confirm. Launch again from Steam to see your original slots. Your co-op profile stays in place. Leave SeamlessCoop-Backup in the game directory.
+Close the game. Use the same or a newer Setup.exe, choose Uninstall and confirm. This restores the backed-up dependencies. Keep SeamlessCoop-Backup in the game folder. Your co-op profile and earlier solo saves are retained.
 Stop on a modified file or conflict. Do not force an overwrite. If a different Modding API is installed, use its original manager to restore the supported stock files first. Do not also load HKMP, HKMultiplayerMOD or another multiplayer runtime. Other mods are never disabled automatically. Compatibility must be checked individually. Do not let Lumafly switch or update this installation's API.
 
 Manual package only

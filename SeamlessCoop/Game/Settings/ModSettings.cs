@@ -70,6 +70,14 @@ internal class ModSettings {
     public List<RecentGame> RecentGames { get; set; } = new();
     public bool TeammateArrows { get; set; }
     public bool SelfMarker { get; set; }
+
+    // Local presentation only. Keep the silhouette visible even at the highest setting.
+    private int _teammateTransparency;
+    public int TeammateTransparency {
+        get => _teammateTransparency;
+        set => _teammateTransparency = System.Math.Min(8, System.Math.Max(0, value / 10)) * 10;
+    }
+
     // Keep the existing local opt-out when upgrading from text cues.
     public bool QuickMessages { get; set; } = true;
     public bool SignalSounds { get; set; } = true;

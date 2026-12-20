@@ -41,11 +41,14 @@ internal sealed class Help {
         };
         if (sample.Connected) {
             var udp = net.UpdateManager;
-            sample.Ping = udp.AverageRtt;
-            sample.Gap = udp.SilenceMs;
-            (sample.Sent, sample.Lost, sample.Bytes) = udp.SupportCounters;
-            if (steam?.Timing?.Link is { } link) {
+            // The hosting client's own acknowledgements and silence cover loopback.
+            sample.Gap = sample.Steam && steam.Hosting ? -1 : udp.SilenceMs;
+            if (!sample.Steam) {
+                sample.Ping = udp.AverageRtt;
+                (sample.Sent, sample.Lost, sample.Bytes) = udp.SupportCounters;
+            } else if (steam.Timing?.Link is { } link) {
                 sample.Route = link.Route;
+                sample.Ping = link.Ping;
                 sample.Queue = link.QueueMs;
             }
             sample.WorstFrame = steam?.Timing?.LastWindow?.Slow ?? -1;

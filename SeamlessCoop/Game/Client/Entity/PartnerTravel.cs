@@ -69,7 +69,9 @@ internal sealed partial class KnightCombat {
     internal bool RequestTravel(ClientPlayerData player) {
         var entry = ObservationClient.Instance.Partners.Get(player);
         var gm = NativeGame.instance;
-        if (entry == null || entry.Visit == 0 || entry.Status != 0 || _destination != null ||
+        // The equipment card may still say resting after a Knight stands up.
+        // Use its visit, but let both live readiness checks decide availability.
+        if (entry == null || entry.Visit == 0 || _destination != null ||
             !LocalAnswer(true, out _) || !gm.isPaused) return false;
         _destination = player;
         _destinationVisit = entry.Visit;
@@ -103,18 +105,41 @@ internal sealed partial class KnightCombat {
         });
     }
 
+    private void AnswerTravel(uint key, ushort from, bool current = true) {
+        var point = default(Vector3);
+        var ok = current && LocalAnswer(false, out point);
+        TravelPacket(Move.TravelAnswer, key, w => {
+            w.Write(from);
+            w.Write(ok ? point.x : float.NaN);
+            w.Write(ok ? point.y : float.NaN);
+        });
+    }
+
+    // Give a grounded swing already in flight time to finish. Never carry an
+    // approval across a new visit, control loss, harm, or a settings change.
+    private IEnumerator FinishSwing(uint key, ushort from, HeroController hero) {
+        var visit = _visit;
+        var generation = _generation;
+        var revision = _travelRevision;
+        var health = _real;
+        var until = Time.unscaledTime + .4f;
+        while (hero && hero.cState.attacking && hero.cState.onGround && Time.unscaledTime < until &&
+               _generation == generation && _travelRevision == revision && _visit == visit && _real == health)
+            yield return null;
+        if (_visit != visit || revision != _travelRevision) yield break;
+        AnswerTravel(key, from, hero && _generation == generation && _real == health && Time.unscaledTime <= until);
+    }
+
     private void OnTravel(Move op, uint key, BinaryReader reader) {
         if (op == Move.TravelSetting && key >= _travelRevision) {
             _travelRevision = key;
             TravelEnabled = reader.ReadBoolean();
         } else if (op == Move.TravelQuery) {
             var from = reader.ReadUInt16();
-            var ok = LocalAnswer(false, out var point);
-            TravelPacket(Move.TravelAnswer, key, w => {
-                w.Write(from);
-                w.Write(ok ? point.x : float.NaN);
-                w.Write(ok ? point.y : float.NaN);
-            });
+            var hero = HeroController.UnsafeInstance;
+            if (hero && hero.cState.attacking && hero.cState.onGround && KnightContacts.CanChallenge())
+                NativeGame.instance.StartCoroutine(FinishSwing(key, from, hero));
+            else AnswerTravel(key, from);
         } else if (op == Move.TravelResult && _destination != null && _request != 0 && key == _request) {
             var gm = NativeGame.instance;
             if (Time.unscaledTime > _until || gm.isPaused || !LocalAnswer(true, out _) ||
@@ -149,6 +174,9 @@ internal sealed partial class KnightCombat {
         try {
             gm.BeginSceneTransition(new NativeGame.SceneLoadInfo {
                 SceneName = scene,
+                // LeaveScene(null) keeps the previous doorway's transition_vel.
+                // Use the native zero-velocity departure for a fixed entry point.
+                HeroLeaveDirection = GlobalEnums.GatePosition.bottom,
                 EntryGateName = "dreamGate",
                 EntryDelay = 0f,
                 PreventCameraFadeOut = false,
@@ -161,9 +189,12 @@ internal sealed partial class KnightCombat {
             On.GameManager.FindEntryPoint -= EntryPoint;
         }
         var hero = HeroController.UnsafeInstance;
-        if (gm && hero && gm.sceneName == scene && !hero.cState.dead) {
+        if (gm && hero && gm.sceneName == scene && gm.entryGateName == "dreamGate" && !hero.cState.dead) {
             hero.SetHazardRespawn(hero.transform.position, hero.cState.facingRight);
             gm.cameraCtrl.PositionToHero(true);
+            // DoEnterSceneDreamGate completes entry and control, but relies on
+            // its caller for the fade. As in HKMultiplayerMOD SceneTravel.Update.
+            gm.FadeSceneIn();
         }
     }
 }

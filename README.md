@@ -1,11 +1,17 @@
 <h1 align="center">Hollow Knight Seamless Co-op<br>空洞骑士无缝联机</h1>
 
 <p align="center">
-  <a href="https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.25/SeamlessCoop-Setup-0.5.0-rc.25.zip"><img src="docs/download.svg" width="480" alt="下载完整安装包 · Download Setup for Windows x64 (ZIP)"></a>
+  <a href="https://zhengwunoon-collab.github.io/HollowKnight-Seamless-Coop/stats/"><img src="https://zhengwunoon-collab.github.io/HollowKnight-Seamless-Coop/downloads.svg" height="19" alt="Total ZIP downloads"></a>
+  <a href="https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases"><img src="https://zhengwunoon-collab.github.io/HollowKnight-Seamless-Coop/version.svg" height="19" alt="Latest version"></a>
+  <a href="https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/stargazers"><img src="https://zhengwunoon-collab.github.io/HollowKnight-Seamless-Coop/stars.svg" height="19" alt="GitHub Stars"></a>
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.25/SeamlessCoop-Setup-0.5.0-rc.25.zip">公测版 0.5.0-rc.25 · 下载 ZIP / Download</a></strong>
+  <a href="https://zhengwunoon-collab.github.io/HollowKnight-Seamless-Coop/"><img src="docs/download.svg" width="480" alt="下载完整安装包 · Download Setup for Windows x64 (ZIP)"></a>
+</p>
+
+<p align="center">
+  <strong><a href="https://zhengwunoon-collab.github.io/HollowKnight-Seamless-Coop/">下载最新版 · Download ZIP</a></strong> · <a href="https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases">备用下载 / Releases</a>
 </p>
 
 **2–6 人联机**　关闭游戏，完整解压，运行 `Setup.exe`，从 Steam 启动。 [中文安装与联机指南](README.zh-CN.md)
@@ -15,7 +21,7 @@
 > **找不到 Setup.exe？** 绿色 **Code → Download ZIP** 下载的是源码。请点上方安装包按钮。<br>
 > **Missing Setup.exe?** The green **Code → Download ZIP** gives you source code. Use the Setup button above.
 
-[What's new](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/tag/v0.5.0-rc.25) · [SHA-256](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.25/SHA256SUMS-0.5.0-rc.25.txt) · [Report a bug](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/issues/new/choose)
+[What's new](CHANGELOG.md) · [SHA-256](https://zhengwunoon-collab.github.io/HollowKnight-Seamless-Coop/checksums/) · [Report a bug](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/issues/new/choose)
 
 Play the original **Hollow Knight** with up to six Knights. Split up to explore, then regroup for a boss. The host keeps the world. Each player keeps their own character, equipment and Geo in that campaign. This unofficial mod is by **NOON**.
 
@@ -27,7 +33,7 @@ Everyone needs their own copy of **Steam Hollow Knight 1.5.12620**, Windows x64,
 
 1. Close the game and any mod managers. Wait for Steam Cloud to finish. If it reports a conflict, keep both copies and resolve it first. [Back up each player's co-op profile](#saves-and-privacy).
 2. Extract the **entire Setup ZIP** outside the game folder. Run the new `Setup.exe` and confirm the game folder. Choose **Install** for a new installation or **Update** for an existing one.
-3. Allow a few minutes for Setup to build the local scenery index. Launch from Steam and check for **0.5.0-rc.25** on the title screen.
+3. Allow a few minutes for Setup to build the local scenery index. Launch from Steam and check that everyone sees the same mod version on the title screen.
 4. Keep the extracted folder and `SeamlessCoop-Backup`. Use **Uninstall** in Setup to return to the original game.
 
 Setup supplies the matching runtime. If it flags an existing API, restore the supported stock files with the manager that installed it. Never overwrite a conflict or run two multiplayer mods together. No Steam launch options or separate Windows account are needed.
@@ -35,7 +41,7 @@ Setup supplies the matching runtime. If it flags an existing API, restore the su
 <details>
 <summary>Advanced · Manual installation</summary>
 
-**[Manual ZIP](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.25/SeamlessCoop-Manual-0.5.0-rc.25.zip)** — For a new manual installation, run `Platform\Setup.exe` → **Prepare**, then copy the adjacent `SeamlessCoop` folder into `hollow_knight_Data\Managed\Mods`. Pick one installation method. Copying the DLL alone skips save isolation. Files beginning with `Update-` are for the in-game updater. GitHub's source archives are for developers.
+**[Manual ZIP](https://zhengwunoon-collab.github.io/HollowKnight-Seamless-Coop/manual/)** — For a new manual installation, run `Platform\Setup.exe` → **Prepare**, then copy the adjacent `SeamlessCoop` folder into `hollow_knight_Data\Managed\Mods`. Pick one installation method. Copying the DLL alone skips save isolation. Files beginning with `Update-` are for the in-game updater. GitHub's source archives are for developers.
 
 </details>
 

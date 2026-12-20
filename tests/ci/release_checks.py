@@ -12,6 +12,8 @@ PLAYER = ROOT / 'tooling/player'
 sys.path.insert(0, str(PLAYER))
 from guides import VERSION
 from release import policy
+sys.path.insert(0, str(ROOT / 'tooling'))
+from downloads import SITE, WEB
 
 REPO = 'https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop'
 DOWNLOAD = REPO + '/releases/download'
@@ -45,11 +47,21 @@ def check_release():
     require(re.fullmatch(r'(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}(?:-rc\.(?:0|[1-9][0-9]*))?', VERSION)
             and len(VERSION) <= 96, 'Use a numeric release or rc version')
     tag = 'v' + VERSION
-    for name in ('README.md', 'README.zh-CN.md', 'RELEASE.md'):
+    require(WEB == REPO and SITE == 'https://zhengwunoon-collab.github.io/HollowKnight-Seamless-Coop/',
+            'Review the public download origin')
+    for name, suffix in [('README.md', ''), ('README.zh-CN.md', '-zh')]:
         text = (ROOT / name).read_text(encoding='utf-8')
-        for asset in (f'SeamlessCoop-Setup-{VERSION}.zip', f'SHA256SUMS-{VERSION}.txt'):
-            url = f'{DOWNLOAD}/{tag}/{asset}'
-            require(f']({url})' in text or f'href="{url}"' in text, f'Check {asset} in {name}')
+        for link in (f'href="{SITE}"><img src="docs/download.svg"', f'<strong><a href="{SITE}">',
+                     f']({SITE}checksums/)', f']({SITE}manual/)', f'href="{REPO}/releases"',
+                     f'href="{SITE}stats/"><img src="{SITE}downloads{suffix}.svg"',
+                     f'href="{REPO}/releases"><img src="{SITE}version{suffix}.svg"',
+                     f'href="{REPO}/stargazers"><img src="{SITE}stars.svg"'):
+            require(link in text, f'Check {link} in {name}')
+        require(DOWNLOAD + '/' not in text, f'Remove fixed download links from {name}')
+    # Release notes remain reproducible even after the public download links move.
+    notes = (ROOT / 'RELEASE.md').read_text(encoding='utf-8')
+    for asset in (f'SeamlessCoop-Setup-{VERSION}.zip', f'SHA256SUMS-{VERSION}.txt'):
+        require(f']({DOWNLOAD}/{tag}/{asset})' in notes, f'Check {asset} in RELEASE.md')
     histories = []
     for name in ('CHANGELOG.md', 'CHANGELOG.zh-CN.md'):
         text = (ROOT / name).read_text(encoding='utf-8')

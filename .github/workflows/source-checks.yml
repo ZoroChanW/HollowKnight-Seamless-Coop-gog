@@ -23,6 +23,8 @@ jobs:
         run: python3 -B tests/ci/localization.py
       - name: Check public files, downloads and updater policy
         run: python3 -B tests/ci/release_checks.py
+      - name: Test download links, version ordering and badge totals
+        run: python3 -B tests/ci/downloads_test.py
       - name: Compile and test the updater's version comparison
         shell: pwsh
         run: ./tests/ci/versions.ps1

@@ -14,6 +14,12 @@
   <strong><a href="https://zhengwunoon-collab.github.io/HollowKnight-Seamless-Coop/">下载最新版 · Download ZIP</a></strong> · <a href="https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases">备用下载 / Releases</a>
 </p>
 
+<p align="center">
+  <strong>💜 帮 NOON 回回血 · Support NOON</strong><br>
+  <a href="https://ifdian.net/a/NOONZ666"><strong>⚡ 爱发电</strong></a>　·　<a href="https://www.patreon.com/cw/NOONZ666/membership"><strong>🧡 Patreon</strong></a><br>
+  <sub>所有版本同步免费开放，赞助完全自愿。 · All releases are free for everyone. Support is optional.</sub>
+</p>
+
 **2–6 人联机**　关闭游戏，完整解压，运行 `Setup.exe`，从 Steam 启动。所有人安装同一版即可。
 
 > **找不到 Setup.exe？** 绿色 **Code → Download ZIP** 下载的是源码。请点上方安装包按钮。
@@ -83,6 +89,10 @@
 
 本项目基于 HKMP，适配了 SSMP 的传输实现，沿用 LGPL-2.1-or-later，并使用 HKMultiplayerMOD 和 Hollow Knight Modding API 的 MIT 许可成果。各组件保留原许可。《空洞骑士》归 Team Cherry 所有。本项目与 Team Cherry 和 Valve 无隶属关系。
 
-## 帮助NOON回血 · Help NOON heal up
+## 帮 NOON 回回血 · Support NOON
 
-[Patreon](https://www.patreon.com/cw/NOONZ666/membership) · [爱发电](https://ifdian.net/a/NOONZ666)
+我想和朋友一起逛圣巢，也舍不得一个人迷路的乐趣。于是我们可以各走各的路，等谁在 Boss 门口发个集合信号，再赶去一起打。
+
+如果你们也有过这样的夜晚，欢迎请我喝杯奶茶。我在维护《空洞骑士》无缝联机，也在开发《丝之歌》无缝联机。谢谢你们来玩，所有测试版和更新都会同步免费开放。
+
+[⚡ 爱发电](https://ifdian.net/a/NOONZ666) · [🧡 Patreon](https://www.patreon.com/cw/NOONZ666/membership)

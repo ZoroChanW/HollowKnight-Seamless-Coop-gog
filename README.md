@@ -14,6 +14,12 @@
   <strong><a href="https://zhengwunoon-collab.github.io/HollowKnight-Seamless-Coop/">下载最新版 · Download ZIP</a></strong> · <a href="https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases">备用下载 / Releases</a>
 </p>
 
+<p align="center">
+  <strong>💜 帮 NOON 回回血 · Support NOON</strong><br>
+  <a href="https://ifdian.net/a/NOONZ666"><strong>⚡ 爱发电</strong></a>　·　<a href="https://www.patreon.com/cw/NOONZ666/membership"><strong>🧡 Patreon</strong></a><br>
+  <sub>所有版本同步免费开放，赞助完全自愿。 · All releases are free for everyone. Support is optional.</sub>
+</p>
+
 **2–6 人联机**　关闭游戏，完整解压，运行 `Setup.exe`，从 Steam 启动。 [中文安装与联机指南](README.zh-CN.md)
 
 **2–6 players**　Close the game, extract all files, run `Setup.exe`, then launch from Steam. [Installation guide](#install-or-update)
@@ -86,6 +92,10 @@ If you select a custom skin, supported PNG sheets can be sent to requesting team
 
 A modified HKMP fork with SSMP transport adaptations (LGPL-2.1-or-later), MIT-licensed work from HKMultiplayerMOD and the Hollow Knight Modding API. Individual components retain their licenses. Hollow Knight belongs to Team Cherry. This independent project is unaffiliated with Team Cherry or Valve.
 
-## Help NOON heal up · 帮助NOON回血
+## Support NOON · 帮 NOON 回回血
 
-[Patreon](https://www.patreon.com/cw/NOONZ666/membership) · [爱发电](https://ifdian.net/a/NOONZ666)
+I wanted to explore Hallownest with friends and still get lost on my own. That’s why we can take different paths, send a rally signal at a boss door, and meet up for the fight.
+
+If that sounds like a night you’ve had with friends, you can treat me to a cup of tea. I’m maintaining Hollow Knight Seamless Co-op and working on co-op for Silksong. Thanks for playing! Everyone gets each beta and update for free at the same time.
+
+[🧡 Patreon](https://www.patreon.com/cw/NOONZ666/membership) · [⚡ 爱发电](https://ifdian.net/a/NOONZ666)

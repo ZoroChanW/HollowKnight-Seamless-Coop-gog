@@ -21,6 +21,8 @@
   "cloakName": ["Cloak color", "披风颜色", "Color de la capa", "Umhangfarbe", "Couleur de la cape", "Colore del mantello", "マントの色", "망토 색", "Cor da capa", "Цвет плаща", "斗篷顏色"],
   "shadeName": ["Tone", "深浅", "Luminosidad", "Helligkeit", "Luminosité", "Luminosità", "明るさ", "밝기", "Luminosidade", "Яркость", "明暗"],
   "bossBars": ["Boss health bars", "首领血条", "Barras de vida de los jefes", "Lebensbalken für Bosse", "Barres de vie des boss", "Barre della vita dei boss", "ボスの体力バー", "보스 체력 바", "Barras de vida dos chefes", "Полоски здоровья боссов", "頭目血條"],
+  "bossBonus": ["Boss HP per extra player", "每多一人，首领血量", "Vida del jefe por jugador extra", "Boss-LP je Mitspieler", "PV du boss par coéquipier", "PS dei boss per alleato", "仲間1人ごとのボスのHP", "동료 한 명당 보스 체력", "Vida do chefe por aliado", "Здоровье босса за союзника", "每多一人，頭目血量"],
+  "bossBonusValue": ["+{0}%", "+{0}%", "+{0} %", "+{0} %", "+{0} %", "+{0}%", "+{0}%", "+{0}%", "+{0}%", "+{0} %", "+{0}%"],
   "bossBarsHelp": ["Applies to new encounters.", "下次进入战斗时生效。", "Se aplica a partir del próximo combate.", "Gilt ab dem nächsten Kampf.", "Dès le prochain combat.", "Ha effetto dal prossimo scontro.", "次の戦闘から有効になります。", "다음 전투부터 적용됩니다.", "Vale a partir do próximo combate.", "Со следующего боя.", "下次進入戰鬥時生效。"],
   "gear": ["Gear", "装备", "Equipo", "Ausrüstung", "Équipement", "Dotazione", "装備", "장비", "Equip.", "Снаряжение", "裝備"],
   "knockbackOff": ["Friendly knockback  ·  Off", "队友击退  ·  关闭", "Empujones entre aliados  ·  No", "Rückstoß im Team  ·  Aus", "Recul entre alliés  ·  Désactivé", "Spinte tra alleati  ·  No", "仲間のノックバック  ·  オフ", "동료 밀어내기  ·  끔", "Empurrões entre aliados  ·  Não", "Отталкивание союзников  ·  Выкл.", "隊友擊退  ·  關閉"],

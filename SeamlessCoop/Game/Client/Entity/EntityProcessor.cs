@@ -229,14 +229,19 @@ internal class EntityProcessor {
         
         // Depending on whether a parent object was given we create the entity with this parent object
         Entity entity;
+        var hasHealth = gameObject.TryGetComponent<HealthManager>(out var actor);
+        var godhome = _netClient.UpdateManager.BossRetry && BossRoster.Godhome(gameObject.scene.name);
+        // Reuse the authored Boss bodies and native statue roster. A mandatory
+        // wave or a summon can be encounter-owned without being a Boss pool.
+        var bossPool = hasHealth && (foundEntry.BossTargetDecisions != null ||
+            foundEntry.Type == EntityType.FalseKnightHead ||
+            godhome && gameObject.scene.name != BossRoster.Ordeal && BossSceneController.Instance &&
+            BossSceneController.Instance.bosses?.Contains(actor) == true);
         var encounterMember = EncounterSpawn || foundEntry.EncounterMember || _boss.OwnsAuthoredActor(gameObject) ||
-            gameObject.TryGetComponent<HealthManager>(out var actor) &&
+            hasHealth &&
             (_manager.Arena?.Contains(actor) == true || HealthManagerComponent.NativeBattle(actor) ||
              _netClient.UpdateManager.BossRetry && BossRoster.Trial(gameObject.scene.name) ||
-             _netClient.UpdateManager.BossRetry && BossRoster.Godhome(gameObject.scene.name) &&
-             (gameObject.scene.name == BossRoster.Ordeal || foundEntry.BossTargetDecisions != null ||
-              foundEntry.Type == EntityType.FalseKnightHead ||
-              BossSceneController.Instance && BossSceneController.Instance.bosses?.Contains(actor) == true));
+             godhome && (gameObject.scene.name == BossRoster.Ordeal || bossPool));
         if (parentClientObject == null) {
             Logger.Info($"Registering entity ({foundEntry.Type}) '{gameObject.name}' with ID '{id}'");
 
@@ -246,7 +251,7 @@ internal class EntityProcessor {
                 id,
                 foundEntry,
                 gameObject,
-                encounterMember: encounterMember, types: componentTypes
+                encounterMember: encounterMember, bossPool: bossPool, types: componentTypes
             );
         } else {
             Logger.Info($"Registering entity ({foundEntry.Type}) '{gameObject.name}' with ID '{id}' with parent: {parentClientObject.name}");
@@ -274,7 +279,7 @@ internal class EntityProcessor {
                 foundEntry,
                 gameObject,
                 clientObject,
-                encounterMember, componentTypes
+                encounterMember, bossPool, componentTypes
             );
         }
 

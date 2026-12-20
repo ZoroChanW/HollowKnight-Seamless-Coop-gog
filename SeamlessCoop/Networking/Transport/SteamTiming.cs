@@ -11,6 +11,32 @@ internal interface ISteamTiming {
 // One anonymous window per local lobby. The host's own loopback must never
 // contribute a low RTT or a fast dequeue to remote measurements.
 internal sealed class SteamTiming {
+    // Remote client only. A quiet stream, a high but steady RTT, and a slow
+    // local frame are not evidence that motion updates arrived in a burst.
+    internal struct DeliveryCadence {
+        private long _now, _last, _burst, _until;
+        private int _count;
+        private bool _gap;
+        internal bool Uneven => _now < _until;
+
+        internal void BeginFrame(long milliseconds) {
+            if (milliseconds - _now > 45) this = default;
+            _now = milliseconds;
+            _count = 0;
+        }
+
+        internal void Delivered() {
+            if (++_count == 1) {
+                _gap = _last != 0 && _now - _last >= 55;
+                _last = _now;
+            } else if (_count == 3 && _gap) {
+                if (_burst != 0 && _now - _burst < 1500) _until = _now + 1500;
+                _burst = _now;
+            }
+        }
+    }
+
+    internal DeliveryCadence Delivery;
     private int _samples, _last = -1, _peak, _delta, _events, _eventPeak, _native, _dispatch;
     private int _frames, _slow, _batch, _messages, _frag;
     private long _total, _frame, _frameTotal;
@@ -59,6 +85,7 @@ internal sealed class SteamTiming {
     internal void Frame() {
         _position = null;
         var now = Now;
+        Delivery.BeginFrame(now * 1000 / Stopwatch.Frequency);
         if (_frame != 0) {
             _frames++;
             _frameTotal += now - _frame;

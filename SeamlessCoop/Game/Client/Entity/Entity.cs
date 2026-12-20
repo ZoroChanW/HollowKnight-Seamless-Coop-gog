@@ -235,6 +235,7 @@ internal class Entity {
         GameObject hostObject,
         GameObject clientObject = null,
         bool encounterMember = false,
+        bool bossPool = false,
         params EntityComponentType[] types
     ) {
         _netClient = netClient;
@@ -404,7 +405,7 @@ internal class Entity {
             _flight = new DetachedFlight(_fsms.Host.First(f => f.FsmName == TargetFsm),
                 _fsms.Client.First(f => f.FsmName == TargetFsm),
                 () => _netClient.UpdateManager.Room.Lease, data => _netClient.UpdateManager.AddEntityData(Id, data));
-        HandleComponents(types, encounterMember);
+        HandleComponents(types, encounterMember, bossPool);
         
         HandleEnemyDeathEffects();
 
@@ -557,7 +558,7 @@ internal class Entity {
     /// <summary>
     /// Check the host and client objects for components that are supported for networking.
     /// </summary>
-    private void HandleComponents(EntityComponentType[] types, bool encounterMember) {
+    private void HandleComponents(EntityComponentType[] types, bool encounterMember, bool bossPool) {
         var addedComponentsString = $"Adding components to entity ({Object.Host.name}, {Id}):";
         
         var hostHealthManager = Object.Host.GetComponent<HealthManager>();
@@ -576,7 +577,7 @@ internal class Entity {
                 Object,
                 healthManager,
                 syncHealth,
-                NegotiatedBossPart || Type == EntityType.Uumuu && BossDecisions != null, encounterMember
+                NegotiatedBossPart || Type == EntityType.Uumuu && BossDecisions != null, encounterMember, bossPool
             );
             _components[EntityComponentType.Death] = _health;
             _components[EntityComponentType.Invincibility] = _health;
@@ -1087,7 +1088,7 @@ internal class Entity {
                 var counters = NegotiatedBossPart || snapshot.HasExtraInts;
                 var assigned = snapshot.TracksChildren && snapshot.CaptureChildren(fsm);
                 var resized = snapshot.Stagger && _health?.StaggerFor(fsm) is { } stun &&
-                    stun.Capture(snapshot.Ints, _health.AppliedPopulation);
+                    stun.Capture(snapshot.Ints, _health.AppliedStaggerScale);
                 snapshot.Waits.Capture(fsm, data, counters && (data.Ints.Count > 0 || resized || assigned));
                 // Stamp the complete native counter set with the state it describes. A newer
                 // clock can arrive before an older delta, including in the first room baseline.
@@ -1556,7 +1557,7 @@ internal class Entity {
             }
             if (snapshot.TracksChildren) snapshot.RestoreChildren(fsm);
             if (snapshot.Stagger)
-                _health?.StaggerFor(fsm)?.Restore(snapshot.Ints, _health.AppliedPopulation, snapshot.CurrentState);
+                _health?.StaggerFor(fsm)?.Restore(snapshot.Ints, _health.AppliedStaggerScale, snapshot.CurrentState);
             for (var i = 0; i < snapshot.Bools.Length; i++) {
                 fsm.FsmVariables.BoolVariables[i].Value = snapshot.Bools[i];
             }
@@ -1754,7 +1755,8 @@ internal class Entity {
             return;
         }
 
-        positionInterpolation.SetNewPosition(unityPos);
+        positionInterpolation.SetNewPosition(unityPos, !_hasParent && _health != null &&
+            _netClient.UpdateManager.Timing?.Delivery.Uneven == true, true);
     }
 
     /// <summary>

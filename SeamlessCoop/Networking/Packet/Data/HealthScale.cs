@@ -4,12 +4,21 @@ namespace Hkmp.Networking.Packet.Data;
 
 /// <summary>Native integer projection of a pool, independent of room and authority lifetime.</summary>
 internal static class HealthScale {
-    public static int Maximum(int nativeMaximum, int population, bool encounterMember) {
-        if (nativeMaximum <= 0) throw new ArgumentOutOfRangeException(nameof(nativeMaximum));
+    public static int Maximum(int nativeMaximum, int population, bool encounterMember) =>
+        PoolMaximum(nativeMaximum, population, encounterMember, 100);
+
+    internal static int PoolMaximum(int nativeMaximum, int population, bool encounterMember, int increment) =>
+        AtPercent(nativeMaximum, Percent(population, encounterMember ? increment : 35));
+
+    public static int Percent(int population, int bonus) {
         if (population <= 0) throw new ArgumentOutOfRangeException(nameof(population));
-        // 0.35 is exactly 7/20. Preserve positive midpoints without binary floating point.
-        var numerator = encounterMember ? 20L * population : 20L + 7L * (population - 1);
-        return checked((int)((checked(nativeMaximum * numerator) + 10) / 20));
+        return checked(100 + (population - 1) * bonus);
+    }
+
+    public static int AtPercent(int nativeMaximum, int percent) {
+        if (nativeMaximum <= 0) throw new ArgumentOutOfRangeException(nameof(nativeMaximum));
+        if (percent <= 0) throw new ArgumentOutOfRangeException(nameof(percent));
+        return checked((int)(((long)nativeMaximum * percent + 50) / 100));
     }
 
     // The fraction at the last native health mutation is the source of every projection.
@@ -29,8 +38,10 @@ internal static class HealthScale {
 internal readonly record struct HealthProgress(int NativeMaximum, int Current, int Maximum, bool EncounterMember) {
     internal const int WireSize = 3 * sizeof(int) + 1;
     internal bool Valid => NativeMaximum > 0 && Maximum > 0 && Current >= 0 && Current <= Maximum;
-    internal int Project(int population) => HealthScale.Project(Current, Maximum, ScaledMaximum(population));
-    internal int ScaledMaximum(int population) => HealthScale.Maximum(NativeMaximum, population, EncounterMember);
+    internal int Project(int population, int increment = 100) =>
+        HealthScale.Project(Current, Maximum, ScaledMaximum(population, increment));
+    internal int ScaledMaximum(int population, int increment = 100) =>
+        HealthScale.PoolMaximum(NativeMaximum, population, EncounterMember, increment);
     // Preserve the exact side of a cutoff when roster projection rounds a wound onto it.
     internal int CompareToThreshold(int nativeThreshold) =>
         ((long)Current * NativeMaximum).CompareTo((long)nativeThreshold * Maximum);

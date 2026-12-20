@@ -4,6 +4,13 @@
 
 这里记录公开发布的 Windows 版本。组队时请全员使用同一版本。日期按 UTC 记录。
 
+## [v0.5.0-rc.26](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/tag/v0.5.0-rc.26) · 2026-12-20 · 公开测试版
+
+- 修复跨房传送后可能黑屏或继续横移的问题。传送时重新检查双方当前状态，减少脱战后的误拦截。已坐下的玩家请先起身。
+- 缓解 Steam 连续收包不畅时队友和敌人的跳动，改善跨房观战的镜头跟随与人物移动。
+- 房主可在“开房选项”调整每多一人的首领血量增幅，范围 35%–150%，默认 100%。调整时保留剩余血量比例，原生击数和连击硬直阈值同步缩放。
+- 标题画面和联机菜单会醒目标出可用更新。联机前请全员更新到同一版本。
+
 ## [v0.5.0-rc.25](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/tag/v0.5.0-rc.25) · 2026-12-20 · 公开测试版
 
 **从 rc.24 升级**时，请先关闭游戏，单独备份联机档案。下载并解压[完整安装包](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.25/SeamlessCoop-Setup-0.5.0-rc.25.zip)，运行一次 `Setup.exe`，选中原安装目录后点击「更新」。

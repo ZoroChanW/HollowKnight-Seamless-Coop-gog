@@ -1,76 +1,65 @@
-#define no_interpolation
-
-#if !no_interpolation
-using System.Collections;
-#endif
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Hkmp.Fsm;
 
 /// <summary>
-/// MonoBehaviour for interpolating position between position updates.
+/// Always apply the received pose for gameplay. Only distant proxies on an
+/// uneven stream need a separate draw pose, restored like riders after cull.
 /// </summary>
-internal class PositionInterpolation : MonoBehaviour {
-#if !no_interpolation
-        /// <summary>
-        /// The duration between interpolation of positions.
-        /// </summary>
-        private const float Duration = 1f / 60f;
+internal sealed class PositionInterpolation : MonoBehaviour {
+    private static readonly List<PositionInterpolation> Active = new();
+    private Vector3 _shown;
+    private float _last;
+    private bool _drawing, _enemy;
 
-        /// <summary>
-        /// The last coroutine for interpolation.
-        /// </summary>
-        private Coroutine _lastCoroutine;
+    public void SetNewPosition(Vector3 newPosition, bool smooth, bool enemy = false) {
+        var body = transform;
+        if (smooth && isActiveAndEnabled && (body.localPosition - newPosition).sqrMagnitude < 16f) {
+            if (!_drawing) {
+                _shown = body.position;
+                _drawing = true;
+                _enemy = enemy;
+                Active.Add(this);
+            }
+            _last = Time.unscaledTime;
+        } else StopDrawing();
+        body.localPosition = newPosition;
+    }
 
-        /// <summary>
-        /// Whether this is the first update.
-        /// </summary>
-        private bool _firstUpdate;
+    private void OnDisable() => StopDrawing();
 
-        public void Start() {
-            _firstUpdate = true;
+    private void StopDrawing() {
+        if (!_drawing) return;
+        _drawing = false;
+        Active.Remove(this);
+    }
+
+    internal static bool Pending => Active.Count != 0;
+
+    internal static void Draw(List<(Transform Body, Vector3 Position)> restore) {
+        var hero = HeroController.UnsafeInstance;
+        for (var i = Active.Count - 1; i >= 0; i--) {
+            var proxy = Active[i];
+            var body = proxy.transform;
+            var at = body.position;
+            var delta = proxy._shown - at;
+            // Keep contact and close attacks aligned with their real hitboxes.
+            // Cut on teleports, long stalls and stale samples. No prediction.
+            if (!hero || Time.unscaledTime - proxy._last > .15f || delta.sqrMagnitude >= 16f ||
+                (hero.transform.position - at).sqrMagnitude < (proxy._enemy ? 64f : 25f)) {
+                proxy.StopDrawing();
+                continue;
+            }
+            var offset = Vector3.ClampMagnitude(delta * (1f - Mathf.Clamp01(Time.unscaledDeltaTime / .05f)),
+                proxy._enemy ? .35f : .6f);
+            if (offset.sqrMagnitude < .000001f) {
+                proxy.StopDrawing();
+                continue;
+            }
+            offset.z = 0;
+            restore.Add((body, at));
+            body.position = proxy._shown = at + offset;
         }
-#endif
-
-    /// <summary>
-    /// Set the new position to interpolate to.
-    /// </summary>
-    /// <param name="newPosition">The new position as Vector3.</param>
-    public void SetNewPosition(Vector3 newPosition) {
-#if no_interpolation
-        transform.localPosition = newPosition;
-#else
-            if (_firstUpdate) {
-                transform.localPosition = newPosition;
-
-                _firstUpdate = false;
-                return;
-            }
-
-            if (_lastCoroutine != null) {
-                StopCoroutine(_lastCoroutine);
-            }
-
-            _lastCoroutine = StartCoroutine(LerpPosition(newPosition, Duration));
-        }
-
-        /// <summary>
-        /// Lerp the position of this instance to the target position over the given duration.
-        /// </summary>
-        /// <param name="targetPosition">The target position as Vector3.</param>
-        /// <param name="duration">The duration as float.</param>
-        /// <returns>An enumerator for this coroutine.</returns>
-        private IEnumerator LerpPosition(Vector3 targetPosition, float duration) {
-            var time = 0f;
-            var startPosition = transform.localPosition;
-
-            while (time < duration) {
-                transform.localPosition = Vector3.Lerp(startPosition, targetPosition, time / duration);
-                time += Time.deltaTime;
-                yield return null;
-            }
-
-            transform.localPosition = targetPosition;
-#endif
     }
 }

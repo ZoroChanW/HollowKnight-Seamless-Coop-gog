@@ -9,6 +9,7 @@ using Hkmp.Game.Client.Skin;
 using Hkmp.Game.Server;
 using Hkmp.Game.Settings;
 using Hkmp.Networking.Client;
+using Hkmp.Networking.Packet.Data;
 using Hkmp.Ui;
 using Hkmp.Util;
 using Modding.Menu;
@@ -351,14 +352,60 @@ internal class ModMenu {
     // HKMP server's administrator permission checks independent.
     private bool Guest => _netClient.IsConnected && SessionMenu.CatchUp is { Host: false };
 
+    private bool CanSetBossBonus => !_netClient.IsConnected || _serverManager.Hosting;
+
+    private MenuOptionHorizontal AddBossBonus(ContentArea area) {
+        const int min = SessionPopulation.MinBossBonus, max = SessionPopulation.MaxBossBonus;
+        BossHealthSlider slider = null;
+        var language = Locale;
+        string[] Values() => Enumerable.Range(min, max - min + 1).Select(n => Label("bossBonusValue", n)).ToArray();
+        int Current() => CanSetBossBonus ? _modSettings.BossBonus :
+            _netClient.UpdateManager.Population?.BossBonus ?? SessionPopulation.DefaultBossBonus;
+
+        void Set(int value) {
+            if (!CanSetBossBonus || value == _modSettings.BossBonus) return;
+            _modSettings.BossBonus = value;
+            _serverManager.RefreshBossBonus();
+        }
+
+        area.AddHorizontalOption("BossBonus", new HorizontalOptionConfig {
+            Label = Label("bossBonus"),
+            Options = Values(),
+            ApplySetting = (s, i) => {
+                var value = min + i;
+                // Native horizontal choices wrap. A slider stops at either end.
+                if (System.Math.Abs(value - Current()) != max - min) Set(value);
+                s.optionList.SetOptionTo(Current() - min);
+                if (slider) slider.SetValueWithoutNotify(Current());
+            },
+            RefreshSetting = (s, _) => {
+                if (language != Locale) {
+                    language = Locale;
+                    s.optionList.optionList = Values();
+                }
+                s.optionList.SetOptionTo(Current() - min);
+                if (!slider) return;
+                slider.interactable = CanSetBossBonus;
+                slider.SetValueWithoutNotify(Current());
+            },
+            CancelAction = _ => Back()
+        }, out var option);
+        slider = BossHealthSlider.Attach(option, min, max);
+        slider.onValueChanged.AddListener(value => option.SetOptionTo((int)value - min));
+        slider.Commit = Set;
+        return option;
+    }
+
     private MenuScreen CreateServerSettingsMenu(out Action refresh) {
         _localServerSettings = _serverManager.InternalServerSettings.GetCopy();
         var builder = MenuUtils.CreateMenuBuilderWithBackButton(Label("serverTitle"), _hkmpMenu, out var back);
         var rules = new List<MenuOptionHorizontal>();
         MenuOptionHorizontal nextHost = null;
+        MenuOptionHorizontal bossBonus = null;
         builder.AddContent(RegularGridLayout.CreateVerticalLayout(133f), c => {
             nextHost = Toggle(c, "FullSynchronisation", "fullSync", () => _modSettings.FullSynchronisation,
                 on => _modSettings.FullSynchronisation = on, "fullSyncHelp");
+            rules.Add(bossBonus = AddBossBonus(c));
             c.AddHorizontalOption("TeammatePositions", new HorizontalOptionConfig {
                 Label = Label("mapPlayers"),
                 Options = Enumerable.Range(0, 3).Select(MapVisibilityLabel).ToArray(),
@@ -386,9 +433,9 @@ internal class ModMenu {
             }
         });
         refresh = () => {
-            var edit = !Guest;
             Selectable previous = nextHost;
             foreach (var rule in rules) {
+                var edit = rule == bossBonus ? CanSetBossBonus : !Guest;
                 rule.menuSetting.RefreshValueFromGameSettings();
                 rule.interactable = edit;
                 var tint = edit ? Color.white : new Color(.66f, .66f, .66f);

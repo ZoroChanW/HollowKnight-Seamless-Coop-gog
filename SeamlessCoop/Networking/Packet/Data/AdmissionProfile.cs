@@ -23,7 +23,9 @@ internal sealed record AdmissionProfile(byte[] Game, byte[] Mod, byte[] Content,
     // Bump for incompatible gameplay semantics, never for a host preference or optional offer.
     // H29. Older builds could pay out a second, private copy of a summoned Shade.
     // Rule 3: a legacy host can enable global player damage on just one side.
-    private const byte SupportedRules = 3;
+    // Rule 4: population frames can carry a Boss increment, and stun snapshots
+    // project fractional multipliers. Older clients would read a false headcount.
+    private const byte SupportedRules = 4;
     private static readonly Dictionary<string, string> Messages =
         FileUtil.LoadObjectFromEmbeddedJson<Dictionary<string, string>>("Hkmp.Resource.admission.json");
 

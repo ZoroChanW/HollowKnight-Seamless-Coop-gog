@@ -49,6 +49,7 @@ internal class ModServerManager : ServerManager {
         _settingsCommand = new SettingsCommand(this, InternalServerSettings);
     }
 
+    protected override int BossBonus => _modSettings.BossBonus;
     protected override bool OwnsLocalSave(string member) => member == _modSettings.AuthKey;
     // Keep command permissions stable through teardown, even after the title
     // scene has cleared the active slot.

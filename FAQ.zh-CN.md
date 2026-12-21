@@ -2,9 +2,17 @@
 
 [返回首页](README.zh-CN.md) · [English](FAQ.md)
 
-## GitHub 版 rc.26 怎么升级？
+## GitHub 版 rc.27 怎么升级？
 
 在标题画面选择 **无缝联机 → 模组更新 → 下载更新 → 退出并安装**。无法更新时，改用[完整安装包](README.zh-CN.md#安装或更新)。
+
+## 都显示 rc.28 却无法加入？
+
+用过私测版的玩家请下载公开完整包，运行 `Setup.exe`，选择 **更新**。
+
+## 重连后变成新角色？
+
+先退出游戏，双方保留档案和备份。请原房主打开原战役，用原来的 Windows 账号加入。仍异常时请[反馈](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/issues/new)，勿上传存档。
 
 ## 安装时提示 Mono.Cecil.dll 冲突？
 

@@ -2,9 +2,17 @@
 
 [Back to the guide](README.md) · [中文](FAQ.zh-CN.md)
 
-## Already on GitHub rc.26?
+## Already on GitHub rc.27?
 
 On the title screen, choose **Seamless Co-op → Mod updates → Download update → Quit and install**. If unavailable, use the [full Setup ZIP](README.md#install-or-update).
+
+## Everyone has rc.28 but joining fails?
+
+If you played a private build, download the public Setup ZIP, run `Setup.exe` and choose **Update**.
+
+## Rejoined as a new character?
+
+Quit and keep both profiles and backups. Have the original host reopen the same campaign and join from your usual Windows account. If it persists, [report it](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/issues/new) without attaching saves.
 
 ## Setup stops at Mono.Cecil.dll?
 

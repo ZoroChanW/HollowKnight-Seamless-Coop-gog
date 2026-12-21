@@ -104,6 +104,18 @@ internal sealed class NailPurchase {
         orig(hero, price);
     }
 
+    // HKMultiplayerMOD NailsmithDeparture.FinishStuckOffer (b0358cb, MIT).
+    // Catch-up grants the weapon, not another Knight's departure or choice.
+    // Offer Type has no edge for grade four. Let the native final page own
+    // the departure, fade and release without another payment or upgrade.
+    internal bool FinishOffer(PlayMakerFSM conversation) {
+        if (!Enabled || conversation.FsmName != "Conversation Control" ||
+            conversation.gameObject.scene.name != "Room_nailsmith" || conversation.gameObject.name != "Nailsmith" ||
+            PlayerData.instance.nailSmithUpgrades != 4) return false;
+        conversation.SetState("Complete Convo");
+        return true;
+    }
+
     internal void LessonTaught() {
         if (Charging && PlayerData.instance.hasUpwardSlash) Complete(NailEconomy.OroLesson);
     }

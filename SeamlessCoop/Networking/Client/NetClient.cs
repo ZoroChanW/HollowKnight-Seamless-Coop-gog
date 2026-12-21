@@ -241,10 +241,6 @@ internal class NetClient : INetClient {
             return;
         }
         
-        if (_steam != null && !SteamFrame.ValidSegment(buffer, length, _leftoverData)) {
-            _leftoverData = null;
-            return;
-        }
         var packets = PacketManager.HandleReceivedData(buffer, length, ref _leftoverData);
         
         foreach (var packet in packets) {

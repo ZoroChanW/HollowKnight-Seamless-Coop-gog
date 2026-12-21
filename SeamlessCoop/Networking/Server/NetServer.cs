@@ -200,10 +200,6 @@ internal class NetServer : INetServer {
                     Interlocked.Decrement(ref steam.Steam.Queued);
                     steam.UpdateManager.Timing?.Dispatch(receivedData.Arrival);
                     if (steam.Steam.Active && _clientsById.TryGetValue(steam.Id, out var active) && active == steam) {
-                        if (!SteamFrame.ValidSegment(receivedData.Buffer, receivedData.NumReceived, steam.SteamLeftover)) {
-                            steam.SteamLeftover = null;
-                            continue;
-                        }
                         var frames = PacketManager.HandleReceivedData(receivedData.Buffer, receivedData.NumReceived,
                             ref steam.SteamLeftover);
                         HandleClientPackets(steam, frames);
@@ -342,6 +338,8 @@ internal class NetServer : INetServer {
                             item is SaveUpdate entry && entry.SaveDataIndex == SaveUpdate.PersonalJournal && entry.Value is [1]);
                         client.ConnectionManager.MixedQuestsOffered |= values.DataInstances.Exists(item =>
                             item is SaveUpdate entry && entry.SaveDataIndex == SaveUpdate.MixedQuests && entry.Value is [1]);
+                        client.ConnectionManager.ChallengesOffered |= values.DataInstances.Exists(item =>
+                            item is SaveUpdate entry && entry.SaveDataIndex == GodhomeDoor.Index && entry.Value is [1]);
                         client.ConnectionManager.RoomViewOffered |= values.DataInstances.Exists(item =>
                             item is SaveUpdate entry && entry.SaveDataIndex == RoomFrame.Index && entry.Value is [1]);
                         client.ConnectionManager.MatchOffered |= values.DataInstances.Exists(item =>

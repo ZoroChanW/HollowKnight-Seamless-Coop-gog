@@ -180,14 +180,16 @@ internal class SaveDataMapping {
         "givenEmilitiaFlower", "brettaSeenBench", "brettaSeenBed", "brettaSeenBenchDiary", "brettaSeenBedDiary"
     ];
 
-    // Unlike the historical statue records, these are not unconditional
-    // grants to every existing Knight. See RestorePersonalEvents.
     internal static readonly string[] PersonalEvents = [
-        "blueRoomDoorUnlocked", "blueRoomActivated", BossRoster.OrdealReward, "slugEncounterComplete"
+        BossRoster.OrdealReward, "slugEncounterComplete"
     ];
 
-    internal IEnumerable<string> FormerWorldFields =>
-        BossSequenceDoorCompletionVariables.Concat(BossStatueCompletionVariables).Concat(PersonalNpcFields);
+    internal IEnumerable<string> FormerWorldFields => PersonalNpcFields;
+
+    internal static readonly PersistentItemKey SpaCocoon = new() { SceneName = "GG_Spa", Id = "Health Cocoon (1)" };
+    internal static readonly string[] GodhomeUnlocks = [
+        "bossDoorCageUnlocked", "finalBossDoorUnlocked", "blueRoomDoorUnlocked", "blueRoomActivated"
+    ];
 
     internal readonly HashSet<ushort> JournalFields = new();
     internal readonly List<ushort> TowerBottles = new();
@@ -438,7 +440,7 @@ internal class SaveDataMapping {
         PersistentBoolIndices = new BiLookup<PersistentItemKey, ushort>();
         foreach (var persistentBoolData in PersistentBoolVarProperties.Keys) {
             if (EssenceGhost(persistentBoolData) || IsMaggot(persistentBoolData) ||
-                persistentBoolData == Joni || persistentBoolData == Weaver) {
+                persistentBoolData == Joni || persistentBoolData == Weaver || persistentBoolData == SpaCocoon) {
                 var properties = PersistentBoolVarProperties[persistentBoolData];
                 properties.SyncType = SyncType.Player;
                 properties.IgnoreSceneHost = true;
@@ -511,11 +513,16 @@ internal class SaveDataMapping {
         // HKMultiplayerMOD CharacterData.SharedUntil026 (MIT, f982e76b).
         // Keep the existing codec and field IDs, including the individual tiers.
         foreach (var board in NailEconomy.Trials) PlayerDataVarProperties[board.Opened].SyncType = SyncType.Server;
-        foreach (var name in FormerWorldFields.Concat(PersonalEvents)) {
+        foreach (var name in FormerWorldFields.Concat(PersonalEvents).Concat(BossStatueCompletionVariables)) {
             var properties = PlayerDataVarProperties[name];
             properties.SyncType = SyncType.Player;
             properties.IgnoreSceneHost = true;
         }
+
+        // Each door has a shared result and a personal no-hit / lock UI record.
+        // Either Knight can operate the native lock regardless of scene authority.
+        foreach (var name in BossSequenceDoorCompletionVariables.Concat(GodhomeUnlocks))
+            PlayerDataVarProperties[name].IgnoreSceneHost = true;
 
         PlayerDataVarProperties["watcherChandelier"].IgnoreSceneHost = true;
         Journal("journalEntriesCompleted");

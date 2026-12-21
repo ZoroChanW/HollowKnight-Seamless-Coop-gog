@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using GlobalEnums;
@@ -34,6 +35,21 @@ internal class GamePatcher {
     /// The IL Hook for the bridge lever method.
     /// </summary>
     private ILHook _bridgeLeverIlHook;
+    private ILHook _recoilHook;
+
+    private IEnumerator DamageImpact(global::GameManager game, float down, float hold, float up, float speed) {
+        foreach (var player in _players.Players) {
+            if (player.IsInLocalScene) return PersonalImpact(down, up);
+        }
+        return game.FreezeMoment(down, hold, up, speed);
+    }
+
+    private static IEnumerator PersonalImpact(float down, float up) {
+        // StartRecoil already holds this Knight in Stun. The native zero-speed
+        // plateau consumes no game time. Keep the two linear ramps' scaled
+        // duration so the hold doesn't eat into the Knight's recovery window.
+        yield return new WaitForSeconds((down + up) * .5f);
+    }
 
     public GamePatcher(NetClient netClient, PlayerManager players) {
         _netClient = netClient;
@@ -59,6 +75,18 @@ internal class GamePatcher {
         On.GetHP.OnEnter += Entity.Component.HealthManagerComponent.ReadPhaseBasis;
 
         On.BridgeLever.OnTriggerEnter2D += BridgeLeverOnTriggerEnter2D;
+
+        // Only the ordinary incoming-hit coroutine. Leave death, hazards,
+        // parries, outgoing hits and cinematic freezes alone.
+        var recoil = ReflectionHelper.GetMethodInfo(typeof(HeroController), "StartRecoil");
+        _recoilHook = new ILHook(MonoMod.Utils.Extensions.GetStateMachineTarget(recoil), il => {
+            var cursor = new ILCursor(il);
+            cursor.GotoNext(i => i.MatchCallvirt(typeof(global::GameManager), "FreezeMoment") &&
+                i.Operand is Mono.Cecil.MethodReference method && method.Parameters.Count == 4 &&
+                method.Parameters[3].ParameterType.MetadataType == Mono.Cecil.MetadataType.Single);
+            cursor.Remove();
+            cursor.EmitDelegate<Func<global::GameManager, float, float, float, float, IEnumerator>>(DamageImpact);
+        });
 
         var type = typeof(BridgeLever).GetNestedType("<OpenBridge>d__13", BindingFlags);
         _bridgeLeverIlHook = new ILHook(type.GetMethod("MoveNext", BindingFlags), BridgeLeverOnOpenBridge);
@@ -93,6 +121,7 @@ internal class GamePatcher {
         
         On.BridgeLever.OnTriggerEnter2D -= BridgeLeverOnTriggerEnter2D;
         
+        _recoilHook?.Dispose();
         _bridgeLeverIlHook?.Dispose();
         
         On.HutongGames.PlayMaker.Actions.SendMessage.DoSendMessage -= OnParryMessage;

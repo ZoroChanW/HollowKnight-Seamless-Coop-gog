@@ -1,9 +1,11 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using Hkmp.Logging;
 using Hkmp.Networking.Packet.Connection;
 using Hkmp.Networking.Packet.Data;
 using Hkmp.Networking.Packet.Update;
+using Hkmp.Networking.Transport;
 using Hkmp.Util;
 
 namespace Hkmp.Networking.Packet;
@@ -878,102 +880,34 @@ internal class PacketManager {
         }
     }
 
-    /// <summary>
-    /// Handle received data and leftover data and store subsequent leftover data again.
-    /// </summary>
-    /// <param name="buffer">Byte array of the buffer containing received data. The entirety of the array does not
-    /// necessarily contain received bytes. Rather, the first <paramref name="numReceived"/> bytes are received data.
-    /// </param>
-    /// <param name="numReceived">Number of received bytes in the buffer.</param>
-    /// <param name="leftoverData">Reference byte array that should be filled with leftover data.</param>
-    /// <returns>A list of packets that were constructed from the received data.</returns>
+    // Both transports send one length-prefixed update, split only at the MTU.
+    // Never fill a lost tail from part of the next update. Leave retransmission
+    // to the normal sequence/ack path and resume on a valid new boundary.
     public static List<Packet> HandleReceivedData(byte[] buffer, int numReceived, ref byte[] leftoverData) {
-        // Make a new byte array exactly the length of number of received bytes and fill it
-        var receivedData = new byte[numReceived];
-        for (var i = 0; i < numReceived; i++) {
-            receivedData[i] = buffer[i];
+        var pending = leftoverData;
+        leftoverData = null;
+        if (!SteamFrame.ValidSegment(buffer, numReceived, pending)) {
+            if (pending == null || !SteamFrame.ValidSegment(buffer, numReceived, null)) return new();
+            pending = null;
         }
 
-        var currentData = receivedData;
-
-        // Check whether we have leftover data from the previous read, and concatenate the two byte arrays
-        if (leftoverData is { Length: > 0 }) {
-            currentData = new byte[leftoverData.Length + receivedData.Length];
-
-            // Copy over the leftover data into the current data array
-            for (var i = 0; i < leftoverData.Length; i++) {
-                currentData[i] = leftoverData[i];
-            }
-
-            // Copy over the trimmed data into the current data array
-            for (var i = 0; i < receivedData.Length; i++) {
-                currentData[leftoverData.Length + i] = receivedData[i];
-            }
-
-            leftoverData = null;
+        var prior = pending?.Length ?? 0;
+        var length = BinaryPrimitives.ReadUInt16LittleEndian(pending ?? buffer);
+        if (prior + numReceived < length + 2) {
+            leftoverData = new byte[prior + numReceived];
+            pending?.CopyTo(leftoverData, 0);
+            Array.Copy(buffer, 0, leftoverData, prior, numReceived);
+            return new();
         }
 
-        // Create packets from the data
-        return ByteArrayToPackets(currentData, ref leftoverData);
-    }
-
-    /// <summary>
-    /// Construct packets from the given array of bytes and store excess data in the given leftover array.
-    /// </summary>
-    /// <param name="data">Byte array of data to construct packets from.</param>
-    /// <param name="leftover">The array that should be filled with leftover data.</param>
-    /// <returns>A list of packets constructed from this data.</returns>
-    private static List<Packet> ByteArrayToPackets(byte[] data, ref byte[] leftover) {
-        var packets = new List<Packet>();
-
-        // Keep track of current index in the data array
-        var readIndex = 0;
-
-        // The only break from this loop is when there is no new packet to be read
-        do {
-            // If there is still 2 bytes to read in the data, it represents the next packet's length
-            var packetLength = 0;
-            var unreadDataLength = data.Length - readIndex;
-            if (unreadDataLength > 1) {
-                packetLength = BitConverter.ToUInt16(data, readIndex);
-                readIndex += 2;
-            }
-
-            // There is no new packet, so we can break
-            if (packetLength <= 0) {
-                break;
-            }
-
-            // Check whether our given data array actually contains the same number of bytes as the packet length
-            if (data.Length - readIndex < packetLength) {
-                // There is not enough bytes in the data array to fill the requested packet with
-                // So we put everything, including the packet length ushort (2 bytes) into the leftover byte array
-                leftover = new byte[unreadDataLength];
-                for (var i = 0; i < unreadDataLength; i++) {
-                    // Make sure to index data 2 bytes earlier, since we incremented when we read the packet
-                    // length ushort
-                    leftover[i] = data[readIndex - 2 + i];
-                }
-
-                break;
-            }
-
-            // Read the next packet's length in bytes
-            var packetData = new byte[packetLength];
-            for (var i = 0; i < packetLength; i++) {
-                packetData[i] = data[readIndex + i];
-            }
-
-            readIndex += packetLength;
-
-            // Create a packet out of this byte array
-            var newPacket = new Packet(packetData);
-
-            // Add it to the list of parsed packets
-            packets.Add(newPacket);
-        } while (true);
-
-        return packets;
+        var payload = new byte[length];
+        if (pending == null) {
+            Array.Copy(buffer, 2, payload, 0, length);
+        } else {
+            Array.Copy(pending, 2, payload, 0, prior - 2);
+            Array.Copy(buffer, 0, payload, prior - 2, numReceived);
+        }
+        return new() { new Packet(payload) };
     }
 
     #endregion

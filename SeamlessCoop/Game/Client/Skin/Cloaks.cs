@@ -107,9 +107,11 @@ internal sealed class Cloaks {
     private readonly Dictionary<(Texture Source, byte Palette), Entry> _textures = new();
     private readonly Dictionary<Texture, Color32[]> _sources = new();
     private readonly HashSet<Texture> _reading = new();
-    private readonly Dictionary<Renderer, Texture> _applied = new();
+    private readonly List<(Renderer Renderer, Texture Applied, MaterialPropertyBlock Original)> _drawn = new();
+    private readonly Stack<MaterialPropertyBlock> _blocks = new();
+    private IEnumerable<ClientPlayerData> _players;
+    private Texture _pendingRead;
     private readonly Dictionary<ushort, byte> _worn = new();
-    private readonly HashSet<Renderer> _used = new();
     private readonly ModSettings _settings;
     private MaterialPropertyBlock _block;
     private float _cleanup;
@@ -200,20 +202,15 @@ internal sealed class Cloaks {
         if (!source || source.width > 4096 || source.height > 4096) return;
         renderer.GetPropertyBlock(_block);
         var current = _block.GetTexture(Main);
-        _applied.TryGetValue(renderer, out var previous);
-        if (current && current != previous && current != source) return;
+        if (current && current != source) return;
         if (skin) {
-            _used.Add(renderer);
-            if (current != skin) {
-                _block.SetTexture(Main, skin);
-                renderer.SetPropertyBlock(_block);
-                _applied[renderer] = skin;
-            }
+            if (skin != current) Apply(renderer, skin);
             return;
         }
         if (!_textures.TryGetValue((source, code), out var entry)) {
             if (!_sources.TryGetValue(source, out var pixels)) {
-                if (_sources.Count < 2 && SystemInfo.supportsAsyncGPUReadback) ReadSource(source);
+                if (_sources.Count < 2 && !_reading.Contains(source) && SystemInfo.supportsAsyncGPUReadback)
+                    _pendingRead = source;
                 return;
             }
             if (pixels == null || _textures.Count >= 12) return;
@@ -222,25 +219,53 @@ internal sealed class Cloaks {
             return;
         }
         if (!entry.Texture) return;
-        _used.Add(renderer);
-        if (current == entry.Texture) return;
-        _block.SetTexture(Main, entry.Texture);
-        renderer.SetPropertyBlock(_block);
-        _applied[renderer] = entry.Texture;
+        if (current != entry.Texture) Apply(renderer, entry.Texture);
     }
 
-    private void Restore(Renderer renderer) {
-        var owned = _applied[renderer];
-        _applied.Remove(renderer);
-        if (!renderer || !renderer.sharedMaterial || !renderer.sharedMaterial.mainTexture) return;
-        renderer.GetPropertyBlock(_block);
-        if (_block.GetTexture(Main) != owned) return;
-        _block.SetTexture(Main, renderer.sharedMaterial.mainTexture);
+    // A tk2d renderer can change collections on any animation frame. Borrow
+    // its property block only for this draw, never pin the outgoing atlas.
+    private void Apply(Renderer renderer, Texture texture) {
+        MaterialPropertyBlock original = null;
+        if (!_block.isEmpty) {
+            original = _blocks.Count == 0 ? new MaterialPropertyBlock() : _blocks.Pop();
+            renderer.GetPropertyBlock(original);
+        }
+        _drawn.Add((renderer, texture, original));
+        _block.SetTexture(Main, texture);
         renderer.SetPropertyBlock(_block);
+    }
+
+    internal void Restore() {
+        foreach (var (renderer, applied, original) in _drawn) {
+            if (renderer) {
+                renderer.GetPropertyBlock(_block);
+                if (_block.GetTexture(Main) == applied) renderer.SetPropertyBlock(original);
+            }
+            if (original != null) {
+                original.Clear();
+                _blocks.Push(original);
+            }
+        }
+        _drawn.Clear();
     }
 
     internal void Update(IEnumerable<ClientPlayerData> players) {
+        _players = players;
         _block ??= new MaterialPropertyBlock();
+        if (_pendingRead) ReadSource(_pendingRead);
+        _pendingRead = null;
+        if (Time.unscaledTime >= _cleanup) {
+            _cleanup = Time.unscaledTime + 1;
+            foreach (var key in _textures.Keys.ToArray()) {
+                var entry = _textures[key];
+                // Keep worn palettes warm while their owner is in a different form.
+                if (entry.Job != null || key.Source && entry.Texture &&
+                    (key.Palette == Local || _worn.ContainsValue(key.Palette))) continue;
+                if (entry.Texture) Object.Destroy(entry.Texture);
+                _textures.Remove(key);
+            }
+            if (Local == 0 && _worn.Count == 0) _sources.Clear();
+        }
         foreach (var pair in _textures) {
             var entry = pair.Value;
             if (entry.Job is not { IsCompleted: true } job) continue;
@@ -255,29 +280,24 @@ internal sealed class Cloaks {
             entry.Texture = texture;
             break;
         }
-        _used.Clear();
+    }
+
+    internal void Draw() {
+        if (_players == null) return;
+        if (_drawn.Count != 0) Restore();
         if (HeroController.instance) PaintKnight(HeroController.instance.gameObject, Local);
-        foreach (var player in players)
+        foreach (var player in _players)
             if (player.IsInLocalScene && player.SkinId == 0)
                 PaintKnight(player.PlayerObject, _worn.TryGetValue(player.Id, out var color) ? color : (byte) 0, player.Id);
         if (_view && _view.gameObject.activeInHierarchy)
             Paint(_view.gameObject, _worn.TryGetValue(_subject, out var shade) ? shade : (byte) 0, _subject, "Knight");
-        if (_applied.Count > _used.Count)
-            foreach (var renderer in _applied.Keys.Where(r => !_used.Contains(r)).ToArray()) Restore(renderer);
-        if (Time.unscaledTime < _cleanup) return;
-        _cleanup = Time.unscaledTime + 1;
-        foreach (var key in _textures.Keys.ToArray()) {
-            var entry = _textures[key];
-            if (entry.Job != null || _applied.ContainsValue(entry.Texture)) continue;
-            if (entry.Texture) Object.Destroy(entry.Texture);
-            _textures.Remove(key);
-        }
-        if (Local == 0 && _worn.Count == 0) _sources.Clear();
     }
 
     internal void Reset() {
         _generation++;
-        foreach (var renderer in _applied.Keys.ToArray()) Restore(renderer);
+        Restore();
+        _players = null;
+        _pendingRead = null;
         foreach (var entry in _textures.Values) if (entry.Texture) Object.Destroy(entry.Texture);
         _textures.Clear();
         _sources.Clear();

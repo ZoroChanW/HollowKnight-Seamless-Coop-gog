@@ -64,6 +64,7 @@ internal class ModServerManager : ServerManager {
             lock (_roomLock) {
                 return new CampaignSave {
                     Native = native,
+                    SplitGodhome = true,
                     CampaignOwner = _modSettings.AuthKey,
                     AllowMatchHost = AllowMatchHost,
                     AllowPartnerTravel = AllowPartnerTravel,
@@ -104,14 +105,15 @@ internal class ModServerManager : ServerManager {
             AllowMatchHost = record?.AllowMatchHost == true;
             AllowPartnerTravel = record?.AllowPartnerTravel == true;
             KnockbackMode = record is { FriendlyKnockback: <= 2 } ? record.FriendlyKnockback : (byte) 0;
-            var saved = record?.Members.ToServerSaveData() ?? new ServerSaveData();
+            var saved = record?.ReadProgress() ?? new ServerSaveData();
             ServerSaveData.PlayerSaveData = saved.PlayerSaveData;
             ServerSaveData.OrdinaryWorld = saved.OrdinaryWorld;
             ServerSaveData.Shades = saved.Shades;
+            ServerSaveData.Returns = saved.Returns;
             ServerSaveData.TeammateShadeRecovery = saved.TeammateShadeRecovery;
             ServerSaveData.GlobalSaveData = record == null
                 ? SaveManager.GetCurrentSaveData(true)
-                : record.ReadWorld();
+                : saved.GlobalSaveData;
             ServerSaveData.RestoreRecordOwnership();
             ServerSaveData.FixedLoot = saved.FixedLoot;
             if (ServerSaveData.TeammateShadeRecovery) ServerSaveData.EnableFixedLoot();
@@ -132,12 +134,14 @@ internal class ModServerManager : ServerManager {
             if (_loadedLocalSaveData != null) {
                 ServerSaveData.PlayerSaveData = _loadedLocalSaveData.PlayerSaveData;
                 ServerSaveData.Shades = _loadedLocalSaveData.Shades;
+                ServerSaveData.Returns = _loadedLocalSaveData.Returns;
                 ServerSaveData.TeammateShadeRecovery = _loadedLocalSaveData.TeammateShadeRecovery;
             }
 
             // Lastly, we get the player save data from the save manager, which obtains the player save data from the
             // loaded save file that the user selected. We add this data to the server save as the local player
             ServerSaveData.PlayerSaveData[_modSettings.AuthKey] = SaveManager.GetCurrentSaveData(false);
+            ServerSaveData.RestoreGodhome();
         }
 
         if (fullSynchronisation) {

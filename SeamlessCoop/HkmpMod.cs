@@ -53,13 +53,21 @@ internal class HkmpMod : Mod, IGlobalSettings<ModSettings>, ILocalSettings<ModSa
 
     /// <inheritdoc />
     public override List<(string, string)> GetPreloadNames() {
+        // Modding API returns from additive preloads via Quit_To_Menu.
+        // The native scene list omits that transition, so LevelActivated
+        // otherwise looks for a Knight and HeroLight before a save exists.
+        On.GameManager.IsNonGameplayScene += PreloadTransition;
         return [
             ("Fungus1_04_boss", "Dreamer Scene 1")
         ];
     }
 
+    private static bool PreloadTransition(On.GameManager.orig_IsNonGameplayScene orig, GameManager game) =>
+        orig(game) || game.sceneName == "Quit_To_Menu";
+
     /// <inheritdoc />
     public override void Initialize(Dictionary<string, Dictionary<string, GameObject>> preloadedObjects) {
+        On.GameManager.IsNonGameplayScene -= PreloadTransition;
         PreloadedObjects = preloadedObjects;
         // GetName() remains the API save/settings key. Change only our line after
         // the loader has built its list, including rebuilds after toggling other mods.
@@ -113,6 +121,7 @@ internal class HkmpMod : Mod, IGlobalSettings<ModSettings>, ILocalSettings<ModSa
         Object.DontDestroyOnLoad(gameObject);
         gameObject.AddComponent<MonoBehaviourUtil>();
 
+        _modSettings.EnsureIdentity(SaveGlobalSettings);
         _gameManager = new Game.GameManager(_modSettings);
 
         _modMenu = new ModMenu(

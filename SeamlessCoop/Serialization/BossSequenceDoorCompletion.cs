@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Newtonsoft.Json;
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 
@@ -29,6 +30,29 @@ public class BossSequenceDoorCompletion {
     public bool BoundSoul { get; set; }
     [JsonProperty("viewedBossSceneCompletions")]
     public List<string> ViewedBossSceneCompletions { get; set; }
+
+    // A shared outcome is monotone. In particular, four distinct clears
+    // must never synthesize a simultaneous all-bindings clear.
+    internal void IncludeWorld(BossSequenceDoorCompletion source) {
+        CanUnlock |= source.CanUnlock;
+        Unlocked |= source.Unlocked;
+        if (!source.Completed) return;
+        Completed = true;
+        AllBindings |= source.AllBindings;
+        BoundNail |= source.BoundNail;
+        BoundShell |= source.BoundShell;
+        BoundCharms |= source.BoundCharms;
+        BoundSoul |= source.BoundSoul;
+    }
+
+    internal void IncludePersonal(BossSequenceDoorCompletion source) {
+        NoHits |= source.NoHits;
+        if (source.ViewedBossSceneCompletions is not { Count: > 0 } seen) return;
+        ViewedBossSceneCompletions = (ViewedBossSceneCompletions ?? []).Union(seen).ToList();
+    }
+
+    internal int CountBindings() => !Completed ? 0 :
+        (BoundNail ? 1 : 0) + (BoundShell ? 1 : 0) + (BoundCharms ? 1 : 0) + (BoundSoul ? 1 : 0);
 
     /// <summary>
     /// Explicit conversion from the internal type to this type.

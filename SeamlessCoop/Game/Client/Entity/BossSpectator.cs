@@ -577,6 +577,7 @@ internal sealed partial class BossSpectator {
     }
 
     internal void Update(bool host) {
+        ReportVitals();
         if (_ghost) ObserveAbsorption();
         // The world clear precedes the final native corpse animation. Retire the HUD
         // immediately; the battle FSM still owns its gates and terminal action.
@@ -713,6 +714,10 @@ internal sealed partial class BossSpectator {
     internal bool Apply(BossRoster roster) {
         if (_roster != null && roster.Room == _roster.Room && roster.Revision <= _roster.Revision) return false;
         _roster = roster;
+        if (roster.Dead && !_carryingDeath && _return == null && !_client.UpdateManager.Admitted &&
+            HeroController.instance && !HeroController.instance.cState.dead &&
+            roster.Room == _client.UpdateManager.Room && _confirmedVictory == null)
+            ResumeSpectator(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
         Logger.Info($"[Boss] roster visit={roster.Room.Visit} lease={roster.Room.Lease} rev={roster.Revision} dead={roster.Dead} living={roster.Survivors.Length}");
         return true;
     }
@@ -1085,11 +1090,12 @@ internal sealed partial class BossSpectator {
     }
 
     private IEnumerator ObserveDeath(IEnumerator native, global::GameManager manager, bool dream) {
+        var resuming = native == null;
         StopWatching();
         var arena = _client.UpdateManager.VictoryRevival ? _arena() : null;
-        if ((!_battle && !_combat && !Sanctum && !Guardian && _singleRoom == null && arena == null) || (_battle && (_battle.ActiveStateName == "End" ||
+        if (!resuming && ((!_battle && !_combat && !Sanctum && !Guardian && _singleRoom == null && arena == null) || (_battle && (_battle.ActiveStateName == "End" ||
             !_client.UpdateManager.VictoryRevival && _battle.ActiveStateName is "End Wait" or "Activate")) ||
-            arena?.VictoryReady == true || !_client.UpdateManager.Admitted) {
+            arena?.VictoryReady == true || !_client.UpdateManager.Admitted)) {
             while (native.MoveNext()) yield return native.Current;
             yield break;
         }
@@ -1104,15 +1110,15 @@ internal sealed partial class BossSpectator {
         var followMode = cameraMode == CameraController.CameraMode.LOCKED
             ? CameraTarget.TargetMode.LOCK_ZONE : CameraTarget.TargetMode.FOLLOW_HERO;
         var originalFollow = ReflectionHelper.GetField<CameraTarget, Transform>(target, "heroTransform");
-        if (!dream && !native.MoveNext()) yield break;
-        var initialWait = dream ? null : native.Current;
+        if (!dream && !resuming && !native.MoveNext()) yield break;
+        var initialWait = dream || resuming ? null : native.Current;
         var hero = HeroController.instance;
         var dreamExit = false;
         var pantheon = dream && _godhome && BossSequenceController.IsInSequence &&
             !BossSequenceController.IsLastBossScene;
         var wasInvincible = PlayerData.instance.isInvincible;
-        if (dream) {
-            _client.UpdateManager.SetDeath();
+        if (dream || resuming) {
+            if (!resuming) _client.UpdateManager.SetDeath();
             HideDreamKnight(hero);
         }
         var bodies = hero.GetComponentsInChildren<Collider2D>().Where(b => b.enabled).ToArray();
@@ -1230,8 +1236,9 @@ internal sealed partial class BossSpectator {
             _spectatorHud.Hide();
             if (target) Follow(target, originalFollow);
             foreach (var body in bodies) if (body) body.enabled = true;
-            if (dream && hero) ShowDreamKnight(hero, wasInvincible);
+            if ((dream || resuming) && hero) ShowDreamKnight(hero, wasInvincible);
         }
+        if (resuming && !_client.IsConnected) yield break;
         if (dreamExit) {
             // The native death routine normally restores health on waking. With the
             // victory return instead, do this only once we reach the waking scene.
@@ -1271,6 +1278,7 @@ internal sealed partial class BossSpectator {
             Logger.Info($"[M12] victory revived scene={room.name} visit={stamp.Visit} retry={retry} hp={PlayerData.instance.health} input={hero.acceptingInput} at={hero.transform.position}");
             yield break;
         }
-        while (native.MoveNext()) yield return native.Current;
+        if (resuming) ReturnFromDefeat(hero, dream);
+        else while (native.MoveNext()) yield return native.Current;
     }
 }

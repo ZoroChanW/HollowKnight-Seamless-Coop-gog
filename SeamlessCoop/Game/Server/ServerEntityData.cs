@@ -32,7 +32,7 @@ internal class ServerEntityData {
             return false;
         }
         var state = EnemyHealthSnapshot.Decode(data);
-        if (state == null || state.Scene != scene || state.BossDamage != null && !BossRoster.SupportsAdmission(scene)) return false;
+        if (state == null || state.Scene != GodhomeDoor.Native(scene) || state.BossDamage != null && !BossRoster.SupportsAdmission(scene)) return false;
         if (state.Epoch != epoch) {
             Logging.Logger.Info($"[T18] obsolete health scene={scene} id={entityId} epoch={state.Epoch} current={epoch} lease={state.Lease}/{lease} rev={state.Revision} hp={state.Hp}");
             return false;

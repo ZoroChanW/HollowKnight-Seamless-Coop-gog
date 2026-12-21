@@ -4,6 +4,18 @@
 
 These are public Windows builds. Everyone in a session should use the same version. Dates use UTC.
 
+## [v0.5.0-rc.28](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/tag/v0.5.0-rc.28) · 2026-12-21 · Public beta
+
+Back up your profiles and update as a group. GitHub rc.27 can update from the title screen. If you used a private rc.28 build, run `Setup.exe` from the full public ZIP.
+
+- Take on the Hall of Gods and Pantheons together or split into separate challenges. Late arrivals inherit the current Pantheon bindings. Hall of Gods medals are personal.
+- Bosses keep moving when a teammate takes a hit. The injured Knight still reacts and recoils. Fixed enemies losing their targets after the host dies and Greenpath plants missing teammates.
+- Rejoining a fight restores participation and spectator status. Fixed getting stuck when the party wipes during entry and having to reopen the statue menu after returning.
+- All online players must agree before entering the Nightmare King fight, banishing the Grimm Troupe or giving the Delicate Flower to the Godseeker.
+- New identities are saved before connecting so a crash before the first normal exit is less likely to leave a guest starting over. Previously lost identities cannot be restored automatically.
+- Fixed garbled teammate sprites after Shape of Unn, the Nailsmith dialogue freezing after catching up to the Pure Nail, and keyboard rebinding getting stuck on a held key.
+- Improved handling of lost or reordered packets to reduce unexpected disconnects.
+
 ## [v0.5.0-rc.27](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/tag/v0.5.0-rc.27) · 2026-12-20 · Public beta
 
 - Use **Start Game** to read and save original slots. Earlier solo saves remain selectable separately, even with matching slot numbers.

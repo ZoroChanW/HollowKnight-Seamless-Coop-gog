@@ -6,7 +6,6 @@ using System.Linq;
 using Hkmp.Networking.Packet.Data;
 using Hkmp.Util;
 using HutongGames.PlayMaker.Actions;
-using Modding;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -102,31 +101,17 @@ internal sealed partial class BossSpectator {
                 go.transform.Find("Nosk Transform"))?.LocateMyFSM("Battle Control");
         _godhome = controller;
         controller.OnBossesDead += BossesDead;
-        if (controller.BossLevel == 2 && !BossSequenceController.IsInSequence)
-            ModHooks.SetPlayerVariableHook += KeepRadiantTrophy;
     }
 
-    // BossChallengeUI writes its trophy unconditionally in OnBossesDead.
-    // A Radiant hit ends a solo attempt. Our spectator must still take
-    // the shared exit without earning (or losing) a personal no-hit trophy.
-    private object KeepRadiantTrophy(System.Type type, string field, object value) =>
-        type == typeof(BossStatue.Completion) && DefeatedInRadiant
-            ? PlayerData.instance.GetVariableInternal<BossStatue.Completion>(field)
-            : value;
-
-    private bool DefeatedInRadiant => _godhome && _godhome.BossLevel == 2 && !BossSequenceController.IsInSequence &&
-        (PlayerData.instance.health <= 0 || _roster is { Dead: true });
-
+    // The native statue callback awards only the tier actually fought.
+    // A death excludes personal Pantheon no-hit, never a statue medal.
     private void BossesDead() {
         _nativeVictory = true;
-        if (!DefeatedInRadiant) return;
-        // Clear only the matching statue plaque effect on return.
-        PlayerData.instance.currentBossStatueCompletionKey = "";
-        PlayerData.instance.bossStatueTargetLevel = -1;
+        if (BossSequenceController.IsInSequence && (_roster is { Dead: true } || PlayerData.instance.health <= 0))
+            BossSequenceController.KnightDamaged = true;
     }
 
     private void ClearGodhome() {
-        ModHooks.SetPlayerVariableHook -= KeepRadiantTrophy;
         On.HeroController.TakeMPQuick -= DrainLiving;
         if (_godhome) _godhome.OnBossesDead -= BossesDead;
         _godhome = null;
@@ -146,15 +131,23 @@ internal sealed partial class BossSpectator {
     internal IEnumerator EndGodhome(On.BossSceneController.orig_EndSceneDelayed orig,
         BossSceneController controller) {
         var native = orig(controller);
-        return controller == _godhome && _nativeVictory && _roster is { Dead: true }
-            ? ContinueGodhome(native, controller) : native;
+        // A replica can receive OnBossesDead before the simulator commits.
+        // Starting its native transition early would leave the shared run.
+        return controller == _godhome && _nativeVictory && (_roster is { Dead: true } ||
+                _client.UpdateManager.Admitted && GodhomeDoor.Battle(_singleRoom))
+            ? ContinueGodhome(native, controller, RetryLease) : native;
     }
 
-    private IEnumerator ContinueGodhome(IEnumerator native, BossSceneController controller) {
+    private IEnumerator ContinueGodhome(IEnumerator native, BossSceneController controller, uint lease) {
         try {
-            while (_client.IsConnected && controller && controller == _godhome && _roster is { Dead: true }) {
-                if (_confirmedVictory != RetryLease) {
+            while (_client.IsConnected && controller && controller == _godhome && RetryLease == lease) {
+                if (_confirmedVictory != lease) {
                     yield return null;
+                    continue;
+                }
+                if (_roster is not { Dead: true }) {
+                    if (!native.MoveNext()) yield break;
+                    yield return native.Current;
                     continue;
                 }
                 var hero = HeroController.instance;
@@ -180,8 +173,7 @@ internal sealed partial class BossSpectator {
             // The local death callback normally ends the scene. Some actors
             // signal only the controller of the simulator. Let each Knight's
             // original controller choose the next scene, bindings and rewards.
-            if (!_nativeVictory && _client.UpdateManager.Admitted && !_godhome.customExitPoint &&
-                BossSequenceController.IsInSequence && !BossSequenceController.IsLastBossScene)
+            if (!_nativeVictory && _client.UpdateManager.Admitted && !_godhome.customExitPoint)
                 _godhome.EndBossScene();
             return;
         }

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Hkmp.Game.Client.Save;
+using Hkmp.Networking.Packet.Data;
 using Hkmp.Util;
 using Newtonsoft.Json;
 
@@ -39,6 +40,8 @@ internal class ModSaveFile {
             serverSaveData.PlayerSaveData[authKey] = EncodeUtil.ConvertToServerSaveData(PlayerSaveData[authKey]);
             if (PlayerSaveData[authKey].ShadeRecovery is {} shade)
                 serverSaveData.Shades[authKey] = shade;
+            if (PlayerSaveData[authKey].Return is { Kind: ReturnKind.Victory or ReturnKind.Wake or ReturnKind.Personal } pending)
+                serverSaveData.Returns[authKey] = pending;
         }
         
         return serverSaveData;
@@ -59,6 +62,7 @@ internal class ModSaveFile {
             var saveData = EncodeUtil.ConvertFromServerSaveData(playerSaveData[authKey]);
             serverSaveData.Shades.TryGetValue(authKey, out var shade);
             saveData.ShadeRecovery = shade;
+            if (serverSaveData.Returns.TryGetValue(authKey, out var pending)) saveData.Return = pending;
             // Store the entries in the player save data dictionary of the instance
             modSaveFile.PlayerSaveData[authKey] = saveData;
         }
@@ -72,6 +76,9 @@ internal class ModSaveFile {
     public class SaveData {
         [JsonProperty("shadeRecoveryV1", NullValueHandling = NullValueHandling.Ignore)]
         public PersonalShade ShadeRecovery { get; set; }
+
+        [JsonProperty("encounterReturnV1", NullValueHandling = NullValueHandling.Ignore)]
+        internal EncounterReturn Return { get; set; }
 
         /// <summary>
         /// PlayerData entries that use a custom serialization.

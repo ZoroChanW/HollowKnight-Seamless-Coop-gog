@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Hkmp.Menu;
 using Hkmp.Networking.Packet.Data;
+using Hkmp.Util;
 using Modding.Converters;
 using Newtonsoft.Json;
 
@@ -38,6 +39,15 @@ internal class ModSettings {
     /// The authentication key for the user.
     /// </summary>
     public string AuthKey { get; set; }
+
+    // HKMultiplayerMOD 70c71082, HKMultiplayerMod.Initialize (MIT, Yesid Robayo).
+    // A campaign indexes personal progress by this key, even before the first clean quit.
+    internal void EnsureIdentity(System.Action save) {
+        if (AuthUtil.IsValidAuthKey(AuthKey)) return;
+
+        AuthKey = AuthUtil.GenerateAuthKey();
+        save();
+    }
 
     /// <summary>
     /// The keybinds for HKMP.

@@ -103,7 +103,7 @@ def strip_local_pdb_paths(plan):
                 continue
             pdb = Path(record.decode('utf-8'))
             if pdb.is_absolute():
-                if not pdb.is_relative_to(LOCAL/'api-pr164') or pdb.stem.lower() != path.stem.lower():
+                if not pdb.resolve().is_relative_to((LOCAL/'api-pr164').resolve()) or pdb.stem.lower() != path.stem.lower():
                     raise ValueError('Unexpected API build path in ' + name)
                 raw[offset:end] = pdb.name.encode().ljust(len(record), b'\0')
         if digest(raw) != plan['files'][entry]:

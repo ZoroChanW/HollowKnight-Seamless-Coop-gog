@@ -1,5 +1,7 @@
 # Source and dependency provenance
 
+**Godhome and campaign choices.** Adaptations of PantheonTogether, SharedCutscenes and identity persistence from [HKMultiplayerMOD](https://github.com/Yesid-Robayo/HKMultiplayerMOD) use the encounter and campaign rules of this fork. Copyright (c) 2026 Yesid Robayo, [MIT](docs/licenses/HKMultiplayerMOD.txt).
+
 **Partner travel and Shade audio.** Adapted the safety checks, request, host validation, response and scene entry in [HKMultiplayerMOD](https://github.com/Yesid-Robayo/HKMultiplayerMOD/tree/09e8ae300780cba72d00f262a18d16e458646943) PartnerTravel and SceneTravel, and the native mixer restoration from ShadeSync.RestoreMusic. Copyright (c) 2026 Yesid Robayo, [MIT](docs/licenses/HKMultiplayerMOD.txt). This fork binds both visits to the existing room channel, keeps travel off by default and leaves the personal Dreamgate untouched.
 
 **Local reports.** SeamlessCoop/Support, SeamlessCoop/Ui/Help.cs and the standalone Diagnostics tool adapt the manual preparation and folder actions, shared log access and bounded evidence selection in [HKMultiplayerMOD](https://github.com/Yesid-Robayo/HKMultiplayerMOD/tree/09e8ae300780cba72d00f262a18d16e458646943) BugReport and LogSummary. Copyright (c) 2026 Yesid Robayo, [MIT](docs/licenses/HKMultiplayerMOD.txt). This fork projects fixed event fields and never attaches log excerpts or sends a report.

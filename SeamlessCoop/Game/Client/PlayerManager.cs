@@ -325,8 +325,9 @@ internal class PlayerManager {
     // Match the local platform for this draw only. Combat, camera and
     // ambient triggers continue to sample the actual received position.
     private void DrawRiders(Camera camera) {
-        if (_riders.Count == 0 && !PositionInterpolation.Pending ||
-            !GameCameras.instance || camera != GameCameras.instance.mainCamera) return;
+        if (!GameCameras.instance || camera != GameCameras.instance.mainCamera) return;
+        Entity.ObservationClient.Instance?.Cloaks.Draw();
+        if (_riders.Count == 0 && !PositionInterpolation.Pending) return;
         if (PositionInterpolation.Pending) PositionInterpolation.Draw(_ridePoses);
         foreach (var id in _riders) {
             if (!_activePlayers.TryGetValue(id, out var obj) || !_playerData.TryGetValue(id, out var peer) ||
@@ -341,7 +342,9 @@ internal class PlayerManager {
     }
 
     private void RestoreRiders(Camera camera) {
-        if (_ridePoses.Count == 0 || camera && GameCameras.instance && camera != GameCameras.instance.mainCamera) return;
+        if (camera && GameCameras.instance && camera != GameCameras.instance.mainCamera) return;
+        Entity.ObservationClient.Instance?.Cloaks.Restore();
+        if (_ridePoses.Count == 0) return;
         foreach (var (body, position) in _ridePoses) {
             if (body) body.position = position;
         }

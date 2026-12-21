@@ -42,6 +42,13 @@ internal class ModMenu {
     }
 
     public void Initialize() {
+#if HK_UNITY6
+        _clientManager.ConnectEvent += EnableRebinding;
+        void EnableRebinding() {
+            _clientManager.ConnectEvent -= EnableRebinding;
+            _modSettings.Keybinds.EnableKeyboardRebinding(() => _netClient.IsConnected);
+        }
+#endif
         _clientManager.ServerSettingsChangedEvent += RefreshServerSettings;
         _clientManager.SkinChangedEvent += RefreshLegacySkin;
         _netClient.DisconnectEvent += () => {

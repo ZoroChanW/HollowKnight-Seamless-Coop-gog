@@ -14,19 +14,58 @@ internal sealed class ChallengeParticipants {
     // can arrive on either side of the death report. The roster dies with the attempt.
     private readonly Dictionary<(ushort Peer, uint Visit), (System.Guid Owner, uint Generation)> _shades = new();
 
+    // Only the active attempt owns these identities. Removing a connection
+    // retires its visit, never its elimination or the matching Shade.
+    private readonly Dictionary<(ushort Peer, uint Visit), string> _members = new();
+    private readonly Dictionary<string, (System.Guid Owner, uint Generation)?> _fallen = new();
+    internal readonly Dictionary<string, Networking.Packet.Data.EncounterReturn> Away = new();
+    internal IEnumerable<string> FallenMembers => _fallen.Keys;
+    internal bool Eliminated(string member) => _fallen.ContainsKey(member);
+    internal (System.Guid Owner, uint Generation)? FallenShade(string member) =>
+        _fallen.TryGetValue(member, out var shade) ? shade : null;
+
+    internal void CarryAbsent(ChallengeParticipants next) {
+        foreach (var pair in Away) {
+            if (_fallen.TryGetValue(pair.Key, out var shade)) next._fallen[pair.Key] = shade;
+            // The new simulator supplies the destination generation and
+            // position. The Core's coordinates have no meaning in the dream.
+            next.Away[pair.Key] = pair.Value with {
+                Scene = Networking.Packet.Data.Finale.Dream, RoomGeneration = 0
+            };
+        }
+        Away.Clear();
+    }
+
+    internal bool Admit(string member, ushort peer, uint visit, bool dead) {
+        var key = (peer, visit);
+        var returning = _fallen.TryGetValue(member, out var shade);
+        if (!Record(peer, visit, dead || returning)) return false;
+        _members[key] = member;
+        Away.Remove(member);
+        if (shade.HasValue) _shades[key] = shade.Value;
+        if (dead && !returning)
+            _fallen.Add(member, _shades.TryGetValue(key, out var born) ? born : null);
+        return true;
+    }
+
     internal bool Entered(ushort peer, uint visit) => _lives.ContainsKey((peer, visit));
 
     // A dream entry in the final fight changes rooms, not attempts. Carry
     // only this visit's spectator and Shade, never an earlier exploration loss.
     internal void CarryDeath(ushort peer, uint visit, ChallengeParticipants next, uint arrival) {
-        if (!Dead(peer, visit) || _revived.Contains((peer, visit)) || !next.Record(peer, arrival, true)) return;
+        if (!Dead(peer, visit) || _revived.Contains((peer, visit))) return;
+        if (_members.TryGetValue((peer, visit), out var member)) {
+            if (!next.Admit(member, peer, arrival, true)) return;
+        } else if (!next.Record(peer, arrival, true)) return;
         if (_shades.TryGetValue((peer, visit), out var shade))
             next.MarkShade(peer, arrival, shade.Owner, shade.Generation);
     }
 
     internal void MarkShade(ushort peer, uint visit, System.Guid owner, uint generation) {
         var key = (peer, visit);
-        if (_lives.ContainsKey(key) && !_revived.Contains(key)) _shades[key] = (owner, generation);
+        if (!_lives.ContainsKey(key) || _revived.Contains(key)) return;
+        _shades[key] = (owner, generation);
+        if (_members.TryGetValue(key, out var member) && Dead(peer, visit)) _fallen[member] = (owner, generation);
     }
 
     internal (System.Guid Owner, uint Generation)? VictoryShade(ushort peer, uint visit) =>
@@ -34,6 +73,7 @@ internal sealed class ChallengeParticipants {
 
     internal bool Restore(ushort peer, uint visit) {
         if (!Dead(peer, visit) || !_revived.Add((peer, visit))) return false;
+        if (_members.TryGetValue((peer, visit), out var member)) _fallen.Remove(member);
         Revision++;
         return true;
     }
@@ -60,10 +100,10 @@ internal sealed class ChallengeParticipants {
 
     internal void Leave(ushort peer, uint visit, bool disconnected) {
         var key = (peer, visit);
-        // A connected spectator may still need CarryDeath on dream entry.
-        if (!_lives.TryGetValue(key, out var alive) || !alive && !disconnected) return;
+        if (!_lives.ContainsKey(key)) return;
         _lostConnection |= disconnected;
         _lives.Remove(key);
+        _members.Remove(key);
         _revived.Remove(key);
         _shades.Remove(key);
         Revision++;

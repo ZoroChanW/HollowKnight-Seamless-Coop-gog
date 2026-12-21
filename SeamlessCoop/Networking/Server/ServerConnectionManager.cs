@@ -29,6 +29,7 @@ internal class ServerConnectionManager : ConnectionManager {
     internal bool EssenceOffered { get; set; }
     internal bool FinaleOffered { get; set; }
     internal bool JournalOffered { get; set; }
+    internal bool ChallengesOffered { get; set; }
     internal bool MixedQuestsOffered { get; set; }
     internal bool MatchOffered { get; set; }
     internal bool RoomViewOffered { get; set; }

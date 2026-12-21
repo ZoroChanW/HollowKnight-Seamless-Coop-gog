@@ -76,12 +76,14 @@ internal class EntityManager {
     private float _nextWakeCheck;
 
     internal SharedShades Shades { get; }
+    internal StoryChoice Decisions { get; }
 
     public EntityManager(NetClient netClient, PlayerManager playerManager, Hkmp.Menu.Keybinds keybinds) {
         _netClient = netClient;
         _playerManager = playerManager;
         var players = playerManager.Players;
         Shades = new SharedShades(netClient, this, players);
+        Decisions = new StoryChoice(netClient, this);
         Boss = new BossSpectator(netClient, players, () => LocalPeer, () => Arena, keybinds);
         _targets = new OrdinaryTargets(this, players);
         _entities = new Dictionary<ushort, Entity>();
@@ -111,6 +113,7 @@ internal class EntityManager {
         On.HealthManager.Start += HealthManagerComponent.StartChallenge;
         On.PersistentBoolItem.Start += OnEnemyItemStart;
         On.ScuttlerControl.Hit += OnScuttlerHit;
+        On.HealthCocoon.OnTriggerEnter2D += OnCocoonHit;
         ModHooks.BeforePlayerDeadHook += Boss.StopWatching;
         On.CameraController.LockToArea += Boss.LockToArea;
         On.HutongGames.PlayMaker.FsmState.OnEnter += OnBenchState;
@@ -149,6 +152,7 @@ internal class EntityManager {
     /// Deregister the hooks for entity-related operations.
     /// </summary>
     public void DeregisterHooks() {
+        Boss.CancelReturn();
         Boss.Bars.Clear();
         Shades.Unregister();
         OwnedContacts.Deregister();
@@ -157,6 +161,7 @@ internal class EntityManager {
         On.HealthManager.Start -= HealthManagerComponent.StartChallenge;
         On.PersistentBoolItem.Start -= OnEnemyItemStart;
         On.ScuttlerControl.Hit -= OnScuttlerHit;
+        On.HealthCocoon.OnTriggerEnter2D -= OnCocoonHit;
         ModHooks.BeforePlayerDeadHook -= Boss.StopWatching;
         On.CameraController.LockToArea -= Boss.LockToArea;
         _targets.Deregister();
@@ -277,6 +282,8 @@ internal class EntityManager {
             ObservationClient.Instance?.Partners.ClothEmerged(state.Fsm.FsmComponent);
         if (state.Name == "Charm?" && state.Fsm.Name == "Shiny Control")
             Shades.Purchase.PrepareReturn(state.Fsm.FsmComponent);
+        if (state.Name == "Offer Type" && Shades.Purchase.FinishOffer(state.Fsm.FsmComponent)) return;
+        if (state.Name is "Spark 2" or "Take Control" or "Yes" or "Box Up" && Decisions.Intercept(state)) return;
         if (TramWaits.FinishExpiredPrompt(state)) return;
         TramWaits.Enter(state);
         TrackDreamDialogue(state.Fsm, state.Name);
@@ -460,7 +467,15 @@ internal class EntityManager {
         orig(action, body);
     }
 
-    // HKMultiplayerMOD E14 / BreakableSync: break the cocoon together.
+    // The Spa is a personal rest opportunity. The remote nail and spell
+    // colliders must not spend it on the way to another player's bench.
+    private void OnCocoonHit(On.HealthCocoon.orig_OnTriggerEnter2D orig, HealthCocoon self, Collider2D other) {
+        if (self.gameObject.scene.name == SaveDataMapping.SpaCocoon.SceneName &&
+            _playerManager.FindRemoteAttacker(other.transform).HasValue) return;
+        orig(self, other);
+    }
+
+    // HKMultiplayerMOD E14 / BreakableSync: ordinary cocoons break together.
     // Lifeseeds are native personal drops. A remote swing has a real hitbox
     // here and would otherwise run Heal and journal credit for the witness.
     private void OnScuttlerHit(On.ScuttlerControl.orig_Hit orig, ScuttlerControl self, HitInstance hit) {

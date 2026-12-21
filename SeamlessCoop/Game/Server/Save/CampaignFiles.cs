@@ -24,9 +24,22 @@ internal sealed class CampaignSave {
     public bool AllowMatchHost { get; set; }
     public bool AllowPartnerTravel { get; set; }
     public byte FriendlyKnockback { get; set; }
+    public bool SplitGodhome { get; set; }
     public SaveGameData Native { get; set; }
     public ModSaveFile Members { get; set; }
     public ModSaveFile.SaveData World { get; set; }
+
+    internal ServerSaveData ReadProgress() {
+        var save = Members.ToServerSaveData();
+        save.GlobalSaveData = ReadWorld();
+        // The old host could save in the frame between the native callback
+        // and its member packet. After the split only the committed records
+        // are authoritative, including when the host saw a provisional win.
+        if (!SplitGodhome && save.PlayerSaveData.TryGetValue(CampaignOwner, out var owner))
+            SaveManager.IncludeLegacyGodhome(Native.playerData, save.GlobalSaveData, owner);
+        save.RestoreGodhome();
+        return save;
+    }
 
     internal Dictionary<ushort, byte[]> ReadWorld() {
         var world = EncodeUtil.ConvertToServerSaveData(World);
@@ -256,7 +269,7 @@ internal static class CampaignFiles {
         server.PlayerSaveData[owner] = SaveManager.Extract(false, data.playerData, data.sceneData);
         server.EnableFixedLoot();
         var record = new CampaignSave {
-            CampaignId = Guid.NewGuid(), CampaignSlot = slot, CampaignOwner = owner,
+            CampaignId = Guid.NewGuid(), CampaignSlot = slot, CampaignOwner = owner, SplitGodhome = true,
             Native = data, Members = ModSaveFile.FromServerSaveData(server),
             World = EncodeUtil.ConvertFromServerSaveData(server.GlobalSaveData)
         };

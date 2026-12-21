@@ -38,6 +38,15 @@ internal abstract partial class ServerManager {
         }
     }
 
+    private void CommitTroupeOutcome(bool banishment) {
+        var fields = SaveDataMapping.Instance.PlayerDataIndices;
+        var flag = fields[banishment ? "destroyedNightmareLantern" : "defeatedNightmareGrimm"];
+        if (!TryCommitWorldFlag(flag)) return;
+        CloseTroupe(banishment);
+        if (!banishment) SetTroupeField("grimmChildLevel", BitConverter.GetBytes(4));
+        PublishWorldFlag(flag);
+    }
+
     private void CloseTroupe(bool banishment) {
         var fields = SaveDataMapping.Instance.PlayerDataIndices;
         SetTroupeField("troupeInTown", [0]);
@@ -77,10 +86,7 @@ internal abstract partial class ServerManager {
             return Has("metGrimm") && value is not [1];
         }
         if (key == "destroyedNightmareLantern") {
-            if (!ritual && value is [1] && Visited("Cliffs_06") && TryCommitWorldFlag(fields[key])) {
-                CloseTroupe(true);
-                PublishWorldFlag(fields[key]);
-            }
+            if (!ritual && value is [1] && Visited("Cliffs_06")) CommitTroupeOutcome(true);
             return true;
         }
         if (banished || ritual || key == "nymmInTown") return true;
@@ -98,11 +104,7 @@ internal abstract partial class ServerManager {
                 }
                 return true;
             case "defeatedNightmareGrimm":
-                if (level == 3 && value is [1] && Visited(BossRoster.Nightmare) && TryCommitWorldFlag(fields[key])) {
-                    CloseTroupe(false);
-                    SetTroupeField("grimmChildLevel", BitConverter.GetBytes(4));
-                    PublishWorldFlag(fields[key]);
-                }
+                if (level == 3 && value is [1] && Visited(BossRoster.Nightmare)) CommitTroupeOutcome(false);
                 return true;
             case "flamesCollected":
                 // Never add an unqualified client delta. The scene or Brumm is the receipt.

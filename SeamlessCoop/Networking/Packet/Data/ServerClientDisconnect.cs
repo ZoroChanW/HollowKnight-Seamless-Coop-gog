@@ -24,6 +24,8 @@ internal class ServerClientDisconnect : IPacketData {
     /// <inheritdoc/>
     public void ReadData(IPacket packet) {
         Reason = (DisconnectReason) packet.ReadByte();
+        if (Reason is not (DisconnectReason.Shutdown or DisconnectReason.Kicked or DisconnectReason.Banned))
+            throw new System.IO.InvalidDataException("Invalid disconnect reason");
     }
 }
 

@@ -38,7 +38,7 @@ internal sealed partial class KnightCombat {
             TravelPacket(Move.TravelToggle, _travelRevision, w => w.Write(!current));
     }
 
-    private static bool Harmful(Vector2 center, Vector2 size) {
+    internal static bool Harmful(Vector2 center, Vector2 size) {
         foreach (var hit in Physics2D.OverlapBoxAll(center + new Vector2(0f, -.3f), size + new Vector2(.4f, .6f), 0f)) {
             var damage = hit.GetComponent<DamageHero>();
             if (damage && damage.isActiveAndEnabled && damage.damageDealt > 0) return true;

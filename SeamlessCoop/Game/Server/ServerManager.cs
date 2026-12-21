@@ -352,6 +352,7 @@ internal abstract partial class ServerManager : IServerManager {
                             _encounters.TryGetValue(peer.CurrentScene, out var end) && end.Activated && end.Remaining == 0 &&
                             end.RetryLease == arrival.RetryLease && _arenaLives.TryGetValue(peer.CurrentScene, out var roster) &&
                             roster.Restore(id, arrival.Room.Visit)) {
+                            ServerSaveData.Returns.Remove(peer.AuthKey);
                             if (roster.VictoryShade(id, arrival.Room.Visit) is { } trophy &&
                                 ServerSaveData.DefeatShade(peer.AuthKey, trophy.Owner, trophy.Generation)) {
                                 OnWorldChanged();
@@ -597,7 +598,8 @@ internal abstract partial class ServerManager : IServerManager {
             (BossRoster.Warrior(scene) ? clear.Length == sizeof(int) && BitConverter.ToInt32(clear, 0) > 0 :
                 clear.Length == 1 && clear[0] == 1)) return;
         if (!_arenaLives.TryGetValue(scene, out var lives)) _arenaLives[scene] = lives = new();
-        if (!lives.Record(id, presence.Room.Visit, presence.Dead)) return;
+        if (!lives.Admit(player.AuthKey, id, presence.Room.Visit, presence.Dead)) return;
+        if (player.CooperativeChallenges && BossRoster.Godhome(scene)) AdmitChallenge(player, presence.Dead);
         CombatEncounter(scene);
         Logger.Info($"[Arena] {(presence.Dead ? "death" : "admit")} scene={scene} peer={id} visit={presence.Room.Visit} living={lives.Living}");
         if (player.BossRetry && BossRoster.SupportsAdmission(scene) && (current == null || current.State.Length == 0)) {
@@ -625,7 +627,10 @@ internal abstract partial class ServerManager : IServerManager {
         var members = current.Members.Concat(_entityData.Where(p => p.Key.Scene == scene &&
             (p.Value.ArenaMember || p.Value.Health?.EncounterRelease == true)).Select(p => p.Key.EntityId)).Distinct().ToArray();
         foreach (var member in members) _entityData.TryRemove(new ServerEntityKey(scene, member), out _);
+        if (BossRoster.Godhome(scene)) FinishChallenge(scene, false);
+        SettleChallenge(scene, lives, false);
         _arenaLives.Remove(scene);
+        if (scene == BossRoster.Nightmare) _nightmareEntries = null;
         _encounters[scene] = new EncounterProgress { State = "", Revision = checked(current.Revision + 1),
             RetryLease = lease, Retired = members };
         Logger.Info($"[Arena] failed scene={scene} previous={current.Room.Lease} retry={lease} members={string.Join(",", members)}");
@@ -674,7 +679,7 @@ internal abstract partial class ServerManager : IServerManager {
         // A participant may take the decoy or finish the wounded Sentinel conversation. Only the current simulator supplies
         // entity membership, terminal health and the final outcome.
         var bottle = scene == "Room_Colosseum_Silver" && progress.State == "Shatter";
-        var reveal = scene == BossRoster.WingedNosk && progress.State == BossRoster.Reveal;
+        var reveal = GodhomeDoor.Native(scene) == BossRoster.WingedNosk && progress.State == BossRoster.Reveal;
         if (boss && (bottle || reveal || scene == BossRoster.SoulRoom && progress.State == BossRoster.SoulBreak ||
                      scene == BossRoster.SentinelRoom && progress.State == BossRoster.SentinelDialogue)) {
             if (previous == null || progress.Activated || previous.Activated || previous.RetryLease != progress.RetryLease ||
@@ -737,6 +742,9 @@ internal abstract partial class ServerManager : IServerManager {
                     knight.TerminalHealth == null) return;
             }
         }
+        if (scene == BossRoster.Nightmare && player.CooperativeChallenges && progress.Activated &&
+            (_nightmareEntries?.Contains(id) != true || previous is not { Activated: false, Members.Length: > 0 } ||
+             progress.State != BossRoster.GuardianEnd || progress.Remaining != 0)) return;
         if (scene == BossRoster.LordsRoom && progress.Activated &&
             (previous == null || progress.State != BossRoster.LordsEnd || progress.Remaining != 0 ||
                 previous.Members.Distinct().Count(member => _entityData.TryGetValue(new ServerEntityKey(scene, member),
@@ -762,10 +770,17 @@ internal abstract partial class ServerManager : IServerManager {
         var id = player.Id;
         var scene = player.CurrentScene;
         _encounters[scene] = progress;
+        if (progress.Activated && progress.Remaining == 0 && previous is not { Activated: true, Remaining: 0 } &&
+            _arenaLives.TryGetValue(scene, out var completed)) SettleChallenge(scene, completed, true);
         if (boss) {
+            if (progress.Activated && progress.Remaining == 0 && BossRoster.Godhome(scene)) FinishChallenge(scene, true);
             if (scene == BossRoster.Ordeal && (previous?.Remaining ?? 0) < BossRoster.OrdealUnlock &&
                 progress.Remaining >= BossRoster.OrdealUnlock && _arenaLives.TryGetValue(scene, out var challengers)) {
                 RecordAudience(scene, challengers, SaveDataMapping.Instance.PlayerDataIndices[BossRoster.OrdealReward]);
+            } else if (progress.Activated && progress.Remaining == 0 && scene == BossRoster.Nightmare &&
+                       _nightmareEntries is { Count: > 0 }) {
+                CommitTroupeOutcome(false);
+                _nightmareEntries = null;
             } else if (progress.Activated && progress.Remaining == 0 && scene == BossRoster.BuzzerRoom) {
                 // The killed boss and the rescue share T58's mutually exclusive outcome.
                 CommitZoteDecision(player, BossRoster.BuzzerClear, [1]);
@@ -993,11 +1008,14 @@ internal abstract partial class ServerManager : IServerManager {
         }
 
         var newSceneName = playerEnterScene.NewSceneName;
+        if (playerData.CooperativeChallenges && !string.IsNullOrEmpty(newSceneName))
+            newSceneName = EnterChallenge(playerData, newSceneName);
 
         Logger.Info($"Received EnterScene data from ({id}, {playerData.Username}), new scene: {newSceneName}");
 
         // Store it in their PlayerData object
         playerData.CurrentScene = newSceneName;
+        if (newSceneName != BossRoster.Nightmare && !string.IsNullOrEmpty(newSceneName)) _nightmareEntries?.Remove(id);
         if (playerData.PendingAdmission && playerData.Room.Visit != 0 && !string.IsNullOrEmpty(newSceneName)) {
             playerData.PendingAdmission = false;
             var record = CampaignMember(playerData.AuthKey);
@@ -1023,7 +1041,10 @@ internal abstract partial class ServerManager : IServerManager {
         playerData.Scale = playerEnterScene.Scale;
         playerData.AnimationId = playerEnterScene.AnimationClipId;
 
+        var resumed = FullSynchronisation && playerData.BossParticipants && RejoinChallenge(playerData);
         SendSceneBootstrap(playerData);
+        if (playerData.CooperativeChallenges) ConfirmChallengeVisit(playerData);
+        if (resumed) SendBossRoster(newSceneName, _arenaLives[newSceneName]);
         if (newSceneName == SaveDataMapping.MineEntrance) SendMinerVisitors();
         if (newSceneName == NailEconomy.Foyer) {
             foreach (var other in _playerData.Values) {
@@ -1293,10 +1314,10 @@ internal abstract partial class ServerManager : IServerManager {
             return;
         }
 
-        if (FullSynchronisation && playerData.CurrentScene != playerLeaveScene.SceneName) {
-            return;
-        }
-        HandlePlayerLeaveScene(playerData, false, sceneName: playerLeaveScene.SceneName);
+        var room = playerData.CurrentScene;
+        if (FullSynchronisation && room != playerLeaveScene.SceneName &&
+            GodhomeDoor.Native(room) != playerLeaveScene.SceneName) return;
+        HandlePlayerLeaveScene(playerData, false, sceneName: FullSynchronisation ? room : playerLeaveScene.SceneName);
 
         try {
             PlayerLeaveSceneEvent?.Invoke(playerData);
@@ -1809,6 +1830,8 @@ internal abstract partial class ServerManager : IServerManager {
         // It can happen that enter scene data arrives earlier than the leave scene packet, in which case this will
         // not be true, and we don't want to set the current scene (which is now already something else) to empty
         CombatLeave(playerData, sceneName);
+        if (_decision?.Initiator == id) PublishDecision(StoryBallot.Outcome.Rejected);
+        if (sceneName == BossRoster.Nightmare) _nightmareEntries?.Remove(id);
         if (playerData.CurrentScene == sceneName) {
             playerData.CurrentScene = "";
         }
@@ -1824,7 +1847,8 @@ internal abstract partial class ServerManager : IServerManager {
             ? _playerData.Values.FirstOrDefault(p => p.CurrentScene == sceneName && p.Id != id && HasCrystalHeart(p))
             : null;
         var username = playerData.Username;
-        if (_arenaLives.TryGetValue(sceneName, out var lives)) lives.Leave(id, playerData.Room.Visit, disconnected);
+        _arenaLives.TryGetValue(sceneName, out var lives);
+        if (FullSynchronisation) LeaveChallenge(playerData, sceneName, lives, disconnected);
 
         // Keep track of whether the scene that the player has left is now empty
         var isSceneNowEmpty = true;
@@ -1862,7 +1886,7 @@ internal abstract partial class ServerManager : IServerManager {
                 }
 
                 if (!disconnected) {
-                    updateManager.AddPlayerLeaveSceneData(id, sceneName);
+                    updateManager.AddPlayerLeaveSceneData(id, GodhomeDoor.Native(sceneName));
                 }
             }
         }
@@ -1914,8 +1938,12 @@ internal abstract partial class ServerManager : IServerManager {
             if (!_playerData.TryRemove(id, out playerData)) {
                 return;
             }
+            PublishDecision(StoryBallot.Outcome.Rejected);
+            _nightmareEntries?.Remove(id);
             PublishPopulation();
             HandlePlayerLeaveScene(playerData, true, timeout);
+            if (playerData.CooperativeChallenges && RunOf(playerData.AuthKey) is { } run)
+                LeaveRun(run, playerData.AuthKey, true);
         }
 
         try {
@@ -2059,10 +2087,15 @@ internal abstract partial class ServerManager : IServerManager {
     private void OnServerShutdown() {
         lock (_removedGuests) _removedGuests.Clear();
         _playerData.Clear();
+        _decision = null;
+        _nightmareEntries = null;
         // Room snapshots are scoped to one running session, including on an in-process restart.
         _entityData.Clear();
         _encounters.Clear();
+        _pantheonResults = null;
         _arenaLives.Clear();
+        _runs.Clear();
+        _godhomeVitals.Clear();
         _bouts.Clear();
         _travel.Clear();
         _travelRevision = 0;
@@ -2330,6 +2363,8 @@ internal abstract partial class ServerManager : IServerManager {
             playerData.BossTargeting = FullSynchronisation && clientInfo.BossTargeting;
             playerData.BossParticipants = FullSynchronisation && clientInfo.BossParticipants;
             netServerClient.UpdateManager.ShadeCapability = assistedShades;
+            if (assistedShades && ServerSaveData.Returns.TryGetValue(clientInfo.AuthKey, out var won))
+                RecoverVictoryShade(clientInfo.AuthKey, won);
             if (assistedShades && !OwnsLocalSave(clientInfo.AuthKey) && ServerSaveData.ClaimShadeOnLogin(clientInfo.AuthKey)) {
                 OnWorldChanged();
                 Logger.Info($"[T29] owner reconnect settled peer={netServerClient.Id}");
@@ -2365,6 +2400,9 @@ internal abstract partial class ServerManager : IServerManager {
                 playerData.MatchOffered = netServerClient.ConnectionManager.MatchOffered;
                 if (playerData.MatchOffered) serverInfo.CurrentSave.SaveData[MatchLevel.Index] = MatchSettings(playerData);
             }
+            playerData.CooperativeChallenges = playerData.MixedQuests && playerData.BossRetry &&
+                playerData.StoryFinale && netServerClient.ConnectionManager.ChallengesOffered;
+            if (playerData.CooperativeChallenges) RejoinChallenge(playerData, serverInfo.CurrentSave);
             if (!playerData.MatchOffered) serverInfo.CurrentSave.SaveData.Remove(SaveDataMapping.Instance.ClosedFlower);
             if (playerData.StoryFinale) {
                 serverInfo.CurrentSave.SaveData[Finale.Offer] = [1];
@@ -2381,6 +2419,9 @@ internal abstract partial class ServerManager : IServerManager {
                 KeyPayments.From(serverInfo.CurrentSave.SaveData).Bytes();
             playerData.NailEconomyOffered = fixedLoot && OwnsLocalSaveCampaign;
             if (playerData.NailEconomyOffered) serverInfo.CurrentSave.SaveData[NailEconomy.OfferIndex] = [NailEconomy.Version];
+            OfferEncounterReturn(playerData, serverInfo.CurrentSave);
+            if (playerData.CooperativeChallenges) serverInfo.CurrentSave.SaveData[StoryBallot.Index] = [1];
+            PublishDecision(StoryBallot.Outcome.Rejected);
             _playerData[netServerClient.Id] = playerData;
             serverInfo.Population = PublishPopulation();
         }
@@ -2585,6 +2626,22 @@ internal abstract partial class ServerManager : IServerManager {
         }
 
         if (playerData.PendingAdmission || packet.SaveDataIndex == SaveDataMapping.Instance.ClosedFlower) return;
+        if (packet.SaveDataIndex == GodhomeDoor.Index) {
+            OnGodhomeDoor(playerData, packet.Value);
+            return;
+        }
+        if (packet.SaveDataIndex == EncounterReturn.Index) {
+            ReceiveVitals(playerData, packet.Value);
+            return;
+        }
+        if (packet.SaveDataIndex == StoryBallot.Index) {
+            OnStoryChoice(playerData, packet.Value);
+            return;
+        }
+        if (packet.SaveDataIndex == SaveUpdate.PantheonNoHit) {
+            ReportNoHit(playerData, packet.Value);
+            return;
+        }
         if (packet.SaveDataIndex == RoomFrame.Index) {
             ReplyRoomView(playerData, packet.Value);
             return;
@@ -2653,11 +2710,14 @@ internal abstract partial class ServerManager : IServerManager {
             };
         } else if (SaveDataMapping.Instance.PlayerDataIndices.TryGetValue(packet.SaveDataIndex, out pdVarName)) {
             Logger.Debug($"  Found PlayerData: {pdVarName}");
+            if (HandleGodhomeProgress(playerData, pdVarName, packet)) return;
             if (pdVarName is "grubsCollected" or "scenesGrubRescued" or "liftArrival") return;
             if (NailEconomy.IsBoard(pdVarName)) return;
             if (playerData.MixedQuests && playerData.NailEconomyOffered &&
                 (NailEconomy.MachineFlag(pdVarName) ||
                  pdVarName == "stationsOpened" && NailEconomy.Station(playerData.CurrentScene) != null)) return;
+            if (pdVarName is "givenGodseekerFlower" or "destroyedNightmareLantern" or "defeatedNightmareGrimm" &&
+                _playerData.Values.Any(p => p.CooperativeChallenges)) return;
             if (playerData.MixedQuests && HandleTroupe(playerData, pdVarName, packet.Value)) return;
             var fields = SaveDataMapping.Instance.PlayerDataIndices;
             var world = ServerSaveData.GlobalSaveData;

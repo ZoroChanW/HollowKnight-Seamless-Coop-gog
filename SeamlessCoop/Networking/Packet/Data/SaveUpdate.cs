@@ -10,6 +10,8 @@ internal class SaveUpdate : IPacketData {
     // Login slice capability. Earlier v25 hosts expect additive journal counters.
     internal const ushort PersonalJournal = ushort.MaxValue - 6;
     internal const ushort MixedQuests = ushort.MaxValue - 7;
+    // Native no-hit report, scoped to a single Pantheon attempt.
+    internal const ushort PantheonNoHit = ushort.MaxValue - 13;
 
     /// <inheritdoc />
     public bool IsReliable => true;

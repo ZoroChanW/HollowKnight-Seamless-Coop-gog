@@ -199,6 +199,10 @@
         "update_field": "everyFrame"
     },
     {
+        "type": "CheckAlertRangeByName",
+        "update_field": "everyFrame"
+    },
+    {
         "type": "CheckCanSeeHero",
         "update_field": "everyFrame"
     },

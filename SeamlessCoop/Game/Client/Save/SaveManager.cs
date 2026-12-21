@@ -23,7 +23,7 @@ namespace Hkmp.Game.Client.Save;
 /// <summary>
 /// Class that manages save data synchronisation.
 /// </summary>
-internal class SaveManager {
+internal partial class SaveManager {
     /// <summary>
     /// The save data instance that contains mappings for what to sync and their indices.
     /// </summary>
@@ -45,6 +45,7 @@ internal class SaveManager {
     /// </summary>
     private readonly SaveChanges _saveChanges;
     internal readonly SharedCutscenes Cutscenes;
+    internal readonly GodhomeEntry Challenges;
     internal readonly KeyDoors Doors;
     private readonly ColosseumEntry _trials = new();
     internal AbsentEssence Essence;
@@ -104,6 +105,7 @@ internal class SaveManager {
         _saveChanges = new SaveChanges();
         Doors = new KeyDoors(netClient);
         Cutscenes = new SharedCutscenes(netClient, entityManager.Boss);
+        Challenges = new GodhomeEntry(netClient, entityManager.Boss);
 
         _persistentFsmData = [];
         _bsdCompHashes = new Dictionary<string, BossSequenceDoor.Completion>();
@@ -171,6 +173,7 @@ internal class SaveManager {
     /// Register the relevant hooks for save-related operations.
     /// </summary>
     public void RegisterHooks() {
+        ModHooks.SetPlayerVariableHook += RecordGodhome;
         On.HutongGames.PlayMaker.Fsm.ProcessEvent += Doors.Confirm;
         On.DeactivateIfPlayerdataTrue.OnEnable += _saveChanges.OnEnableVisitToggle;
         On.DeactivateIfPlayerdataFalse.OnEnable += _saveChanges.OnEnableAfterDefeat;
@@ -191,12 +194,15 @@ internal class SaveManager {
     /// Deregister the relevant hooks for save-related operations.
     /// </summary>
     public void DeregisterHooks() {
+        ModHooks.SetPlayerVariableHook -= RecordGodhome;
         Progress.Clear();
         Cutscenes.Disconnect();
+        _entityManager.Decisions.Disconnect();
         PersonalJournal = false;
         On.HutongGames.PlayMaker.Fsm.ProcessEvent -= Doors.Confirm;
         Doors.Disconnect();
         _trials.Reset();
+        Challenges.Disconnect();
         _pendingQuestDecision = null;
         _pendingQuestFlags.Clear();
         _pendingRewards.Clear();
@@ -394,6 +400,8 @@ internal class SaveManager {
 
     internal void ResetLastPlayerData() {
         _closedFlower = false;
+        _bsdCompHashes.Clear();
+        _bsCompHashes.Clear();
         var pd = PlayerData.instance;
 
         var pdConstructor = typeof(PlayerData).GetConstructor(
@@ -460,6 +468,7 @@ internal class SaveManager {
 
         Doors.Update(_entityManager.IsSceneHost, _entityManager.Players);
         Cutscenes.Update();
+        _entityManager.Decisions.Update(_saveChanges);
         if (_entityManager.Shades.Purchase.MixedQuests) _trials.Update(_netClient, _entityManager.Shades.Gifts.Login);
         _saveChanges.RecheckQuestPresentation(_entityManager);
         if (_pendingQuestDecision is { } decision && _entityManager.IsSceneHostDetermined) {
@@ -564,6 +573,7 @@ internal class SaveManager {
 
         Doors.ClearScene();
         Cutscenes.ClearScene(newScene.name);
+        Challenges.RoomChanged(newScene.name);
         _saveChanges.ClearQuestPresentation();
         if (newScene.name == SaveDataMapping.Glade ||
             newScene.name == "Crossroads_01" && PlayerData.instance.menderSignBroken)
@@ -947,7 +957,8 @@ internal class SaveManager {
             Dictionary<string, TCheck> checkDict,
             Func<TVar, TCheck> newCheckFunc,
             Func<TCheck, TCheck, bool> changeFunc,
-            Func<object, object, byte[]> deltaEncodeFunc = null
+            Func<object, object, byte[]> deltaEncodeFunc = null,
+            Func<TCheck, TCheck> snapshot = null
         ) {
             foreach (var field in fields) {
                 var varName = field.Name;
@@ -959,7 +970,7 @@ internal class SaveManager {
                 // Check if the dictionary contains the last value to check against
                 if (!checkDict.TryGetValue(varName, out var lastCheckValue)) {
                     // If not, we put the value in the dictionary and continue
-                    checkDict[varName] = currentCheckValue;
+                    checkDict[varName] = snapshot == null ? currentCheckValue : snapshot(currentCheckValue);
                     continue;
                 }
 
@@ -971,7 +982,7 @@ internal class SaveManager {
                 Logger.Debug($"Compound variable ({varName}) changed value");
 
                 // Since the value changed, we update it in the dictionary
-                checkDict[varName] = currentCheckValue;
+                checkDict[varName] = snapshot == null ? currentCheckValue : snapshot(currentCheckValue);
 
                 if (deltaEncodeFunc == null) {
                     var value = currentValue;
@@ -1026,7 +1037,9 @@ internal class SaveManager {
                 b1.boundNail != b2.boundNail ||
                 b1.boundShell != b2.boundShell ||
                 b1.boundCharms != b2.boundCharms ||
-                b1.boundSoul != b2.boundSoul
+                b1.boundSoul != b2.boundSoul ||
+                (b1.viewedBossSceneCompletions?.Count ?? 0) != b2.viewedBossSceneCompletions.Count,
+            snapshot: DoorSnapshot
         );
 
         CheckUpdates<BossStatue.Completion, BossStatue.Completion>(
@@ -1087,6 +1100,8 @@ internal class SaveManager {
 
         var index = saveUpdate.SaveDataIndex;
         var value = saveUpdate.Value;
+        if (index == GodhomeDoor.Index) { Challenges.Receive(value); return; }
+        if (index == StoryBallot.Index) { _entityManager.Decisions.Receive(value, _lastPlayerData); return; }
         Progress.Observe(index, value);
         if (index == NailEconomy.TrialDoor) {
             if (_entityManager.Shades.Purchase.MixedQuests)
@@ -1101,7 +1116,8 @@ internal class SaveManager {
                 GrimmchildGift.Revoke(PlayerData.instance);
             if (!PlayerData.instance.gotCharm_40) PlayerData.instance.newCharm_40 = false;
             PlayerData.instance.divineInTown = false;
-            _saveChanges.QueueStoryPresentation("destroyedNightmareLantern");
+            if (!_entityManager.Decisions.OwnPresentation(StoryBallot.Choice.Banish))
+                _saveChanges.QueueStoryPresentation("destroyedNightmareLantern");
         }
         if (_entityManager.Shades.Purchase.MixedQuests && value is [1] &&
             index == SaveDataMapping.PlayerDataIndices["xunFlowerGiven"]) {
@@ -1114,7 +1130,8 @@ internal class SaveManager {
                 var scenes = (List<string>) DecodeSaveDataValue(troupe, value);
                 value = EncodeSaveDataValue(PlayerData.instance.scenesFlameCollected.Union(scenes).ToList());
             }
-            if (troupe == "metGrimm" && value is [1] ||
+            if (troupe is "metGrimm" or "defeatedNightmareGrimm" or "nymmInTown" && value is [1] ||
+                troupe == "troupeInTown" && value is [0] ||
                 troupe == "nightmareLanternLit" && value is [1] && !PlayerData.instance.nightmareLanternLit ||
                 troupe == "brummBrokeBrazier" && value is [1] && !PlayerData.instance.brummBrokeBrazier ||
                 troupe == "grimmChildLevel" && value.Length == sizeof(int))
@@ -1146,7 +1163,9 @@ internal class SaveManager {
                 "whitePalaceOrb_1" or "whitePalaceOrb_2" or "whitePalaceOrb_3") {
                 if (value is not [1]) return;
                 var pd = PlayerData.instance;
-                if (!pd.GetBoolInternal(story)) _saveChanges.QueueStoryPresentation(story);
+                if (!pd.GetBoolInternal(story) &&
+                    (story != "givenGodseekerFlower" || !_entityManager.Decisions.OwnPresentation(StoryBallot.Choice.Flower)))
+                    _saveChanges.QueueStoryPresentation(story);
                 UpdateSaveWithData(index, value);
                 if (seal) {
                     pd.guardiansDefeated = SealCount(pd);
@@ -1220,6 +1239,10 @@ internal class SaveManager {
             pd.nymmInTown = true;
             GrimmchildGift.RestoreMelody(pd);
         }
+        // An offline member's stored percentage predates shared victories.
+        if (pd.bossDoorStateTier1.completed || pd.bossDoorStateTier2.completed ||
+            pd.bossDoorStateTier3.completed || pd.bossDoorStateTier4.completed)
+            pd.CountGameCompletion();
     }
 
     private void ApplyMatch(ushort index, byte[] value) {
@@ -1284,7 +1307,8 @@ internal class SaveManager {
                 return;
             }
 
-            if (CheckPlayerSpecificHosting(SaveDataMapping.PlayerDataVarProperties, name)) {
+            if (!(live && SaveDataMapping.BossStatueCompletionVariables.Contains(name)) &&
+                CheckPlayerSpecificHosting(SaveDataMapping.PlayerDataVarProperties, name)) {
                 return;
             }
 
@@ -1307,6 +1331,10 @@ internal class SaveManager {
                 _saveChanges.QueueQuestPresentation();
             }
             if (decodedObject is bool decodedBool) {
+                if (live && Array.IndexOf(SaveDataMapping.GodhomeUnlocks, name) >= 0) {
+                    if (!decodedBool || pd.GetBoolInternal(name)) return;
+                    _saveChanges.QueueStoryPresentation(name);
+                }
                 _lastPlayerData?.SetBoolInternal(name, decodedBool);
                 pd.SetBoolInternal(name, decodedBool);
             } else if (decodedObject is float decodedFloat) {
@@ -1329,17 +1357,23 @@ internal class SaveManager {
                 _lastPlayerData?.SetVariableInternal(name, (List<string>) GetCompoundCopy(decodedStringList));
                 pd.SetVariableInternal(name, decodedStringList);
             } else if (decodedObject is BossSequenceDoor.Completion decodedBsdComp) {
+                if (live) decodedBsdComp = MergeDoor(name, decodedBsdComp);
+                var recount = live && decodedBsdComp.completed && name != nameof(PlayerData.bossDoorStateTier5) &&
+                    !pd.GetVariableInternal<BossSequenceDoor.Completion>(name).completed;
                 // First set the new bsdComp obj in the dict, so we don't trigger an update and subsequently a
                 // feedback loop
-                _bsdCompHashes[name] = decodedBsdComp;
+                _bsdCompHashes[name] = DoorSnapshot(decodedBsdComp);
                 _lastPlayerData?.SetVariableInternal(name, (BossSequenceDoor.Completion) GetCompoundCopy(decodedBsdComp));
                 pd.SetVariableInternal(name, decodedBsdComp);
+                if (recount) pd.CountGameCompletion();
             } else if (decodedObject is BossStatue.Completion decodedBsComp) {
+                if (live) decodedBsComp = MergeStatue(pd.GetVariableInternal<BossStatue.Completion>(name), decodedBsComp);
                 // First set the new bsComp obj in the dict, so we don't trigger an update and subsequently a
                 // feedback loop
                 _bsCompHashes[name] = decodedBsComp;
                 _lastPlayerData?.SetVariableInternal(name, (BossStatue.Completion) GetCompoundCopy(decodedBsComp));
                 pd.SetVariableInternal(name, decodedBsComp);
+                if (live && SceneUtil.GetCurrentSceneName() == "GG_Workshop") _saveChanges.QueueStoryPresentation(name);
             } else if (decodedObject is List<Vector3> decodedVec3List) {
                 // First set the new string list hash, so we don't trigger an update and subsequently a feedback loop
                 _listHashes[name] = GetListHashCode(decodedVec3List);
@@ -1572,7 +1606,8 @@ internal class SaveManager {
 
                     // Check whether the sync type corresponds with the server parameter. If it is server data, but
                     // we are trying to get player data, we continue
-                    if ((varProps.SyncType == SaveDataMapping.SyncType.Server) != server) {
+                    if ((varProps.SyncType == SaveDataMapping.SyncType.Server) != server &&
+                        !(key is string name && SaveDataMapping.BossSequenceDoorCompletionVariables.Contains(name))) {
                         continue;
                     }
                 }
@@ -1582,6 +1617,12 @@ internal class SaveManager {
                 }
 
                 var value = valueFunc.Invoke(collectionValue);
+                if (value is BossSequenceDoor.Completion door) {
+                    var part = new BossSequenceDoorCompletion();
+                    if (server) part.IncludeWorld((BossSequenceDoorCompletion) door);
+                    else part.IncludePersonal((BossSequenceDoorCompletion) door);
+                    value = part;
+                }
 
                 saveData.Add(index, EncodeSaveDataValue(value));
             }

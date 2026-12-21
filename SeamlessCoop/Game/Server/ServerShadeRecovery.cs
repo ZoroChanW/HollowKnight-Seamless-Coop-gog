@@ -128,9 +128,13 @@ internal abstract partial class ServerManager {
                 data.Generation == 0 || !ServerSaveData.BeginShade(member, data.Generation - 1, data.Pool)) return;
             var born = ServerSaveData.Shades[member] with { Appearance = appearance };
             ServerSaveData.Shades[member] = born;
-            if (!BossRoster.Trial(peer.CurrentScene) && BossRoster.SupportsAdmission(peer.CurrentScene) &&
-                _arenaLives.TryGetValue(peer.CurrentScene, out var attempt))
+            if (!BossRoster.Trial(peer.CurrentScene) && !BossRoster.DreamBattle(peer.CurrentScene) &&
+                BossRoster.SupportsAdmission(peer.CurrentScene) && _arenaLives.TryGetValue(peer.CurrentScene, out var attempt)) {
                 attempt.MarkShade(id, peer.Room.Visit, born.Owner, born.Generation);
+                if (attempt.Eliminated(member) && ServerSaveData.Returns.TryGetValue(member, out var pending) &&
+                    pending.Scene == peer.CurrentScene && pending.Kind == ReturnKind.Victory)
+                    ServerSaveData.Returns[member] = VictoryReturn(attempt, member, pending);
+            }
             WritePersonal(member, "shadeScene", appearance.Scene);
             WritePersonal(member, "shadeMapZone", appearance.MapZone);
             WritePersonal(member, "shadePositionX", appearance.X);

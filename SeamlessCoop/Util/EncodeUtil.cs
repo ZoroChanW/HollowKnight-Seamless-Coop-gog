@@ -136,7 +136,8 @@ public static class EncodeUtil {
         }
 
         if (value is BossSequenceDoorCompletion bsdCompValue) {
-            // For now we only encode the bools of completion struct
+            // Preserve the two-byte v25 prefix. BossDoorLockUI.Show also saves
+            // a personal list. Older readers skip the length-delimited suffix.
             var firstBools = new[] {
                 bsdCompValue.CanUnlock, bsdCompValue.Unlocked, bsdCompValue.Completed, bsdCompValue.AllBindings,
                 bsdCompValue.NoHits, bsdCompValue.BoundNail, bsdCompValue.BoundShell, bsdCompValue.BoundCharms
@@ -146,7 +147,8 @@ public static class EncodeUtil {
 
             var byte2 = (byte) (bsdCompValue.BoundSoul ? 1 : 0);
 
-            return [byte1, byte2];
+            if (bsdCompValue.ViewedBossSceneCompletions is not { Count: > 0 } seen) return [byte1, byte2];
+            return [byte1, byte2, ..EncodeSaveDataValue(seen)];
         }
 
         if (value is BossStatueCompletion bsCompValue) {
@@ -295,6 +297,14 @@ public static class EncodeUtil {
         }
 
         if (type == "Hkmp.Serialization.BossSequenceDoorCompletion") {
+            if (encodedValue.Length < 2 || encodedValue[1] > 1)
+                throw new ArgumentException("Invalid sequence door completion");
+            List<string> viewed = null;
+            if (encodedValue.Length > 2) {
+                if (encodedValue.Length < 4 || encodedValue.Length != 4 + BitConverter.ToUInt16(encodedValue, 2) * 2)
+                    throw new ArgumentException("Invalid sequence door scene list");
+                viewed = (List<string>) DecodeSaveDataValue("unlockedBossScenes", encodedValue[2..]);
+            }
             var byte1 = encodedValue[0];
             var byte2 = encodedValue[1];
 
@@ -309,7 +319,8 @@ public static class EncodeUtil {
                 BoundNail = bools[5],
                 BoundShell = bools[6],
                 BoundCharms = bools[7],
-                BoundSoul = byte2 == 1
+                BoundSoul = byte2 == 1,
+                ViewedBossSceneCompletions = viewed
             };
         }
 

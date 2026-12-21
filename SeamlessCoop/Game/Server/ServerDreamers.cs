@@ -53,6 +53,11 @@ internal abstract partial class ServerManager {
         }
         if (participants != null && !participants.Entered(writer.Id, writer.Room.Visit) && !writer.IsSceneHost) return;
         var branch = signal[0];
+        if (branch == 0 && participants?.Away.Count > 0 &&
+            _encounters.TryGetValue(Finale.Core, out var origin) && !origin.Activated) {
+            if (!_arenaLives.TryGetValue(Finale.Dream, out var climb)) _arenaLives[Finale.Dream] = climb = new();
+            participants.CarryAbsent(climb);
+        }
         var record = branch == 0 ? (ushort) 0 : Finale.Records[branch - 1];
         var changed = branch != 0 && TryCommitWorldFlag(record);
         if (changed) OnWorldChanged();

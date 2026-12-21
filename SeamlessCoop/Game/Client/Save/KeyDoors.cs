@@ -287,7 +287,7 @@ internal sealed class KeyDoors {
     private static bool HasTransition(FsmState state, string eventName) =>
         Array.Exists(state.Transitions, t => t.EventName == eventName);
 
-    private static void Enter(PlayMakerFSM fsm, string state) {
+    internal static void Enter(PlayMakerFSM fsm, string state) {
         var inner = fsm.Fsm;
 
         FsmExecutionStack.PushFsm(inner);

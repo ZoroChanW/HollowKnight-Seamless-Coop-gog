@@ -26,6 +26,7 @@ internal sealed class OrdinaryTargets {
         public PlayMakerFSM[] Controls;
         public (PlayMakerFSM Control, Collider2D Area, Trigger2dEvent Entry) ParentTrigger;
         public (SendTrigger2DEventByName Enter, Collider2D Area) OneShot;
+        public List<(PlayMakerFSM Detector, Collider2D Area, Trigger2dEvent Stay)> StaySensors;
         public PlayMakerFSM ManualMage;
         public PlayMakerFSM Roam;
         public Transform RoamCopy;
@@ -56,6 +57,7 @@ internal sealed class OrdinaryTargets {
     private readonly Dictionary<Collider2D, ClientPlayerData> _knights = new();
     private readonly Dictionary<Entity, (EnemyWakeRegion Region, Collider2D Zone, HealthManager Health)> _wakeRegions = new();
     private int _frame = -1;
+    private float _lastStayStep;
     private Entity _promoting;
     private Actor _testing;
     private Actor _rangeDecision;
@@ -263,14 +265,22 @@ internal sealed class OrdinaryTargets {
         actor.HeroVariables = fsms.SelectMany(f => f.FsmVariables.GameObjectVariables)
             .Where(v => v.Name == "Hero" || entity?.BossDecisions != null && v.Name is "Hero Obj" or "Hero Object").ToArray();
         if (entity is { OrdinaryTarget: true, BossDecisions: null }) {
-            // The one-shot Hero Detect has neither a stay nor a paired exit.
-            // Its static trigger cannot receive a static remote body.
+            // Unity sends no trigger callbacks between two static colliders.
+            // Keep continuous hero sensors separate from one-shot wake events.
             foreach (var detector in fsms) {
+                if (!detector.TryGetComponent(out Collider2D zone) || !zone.isTrigger || zone.attachedRigidbody) continue;
+                if (detector.gameObject.layer == (int)GlobalEnums.PhysLayers.HERO_DETECTOR) {
+                    foreach (var state in detector.FsmStates) {
+                        foreach (var action in state.Actions) {
+                            if (action is Trigger2dEvent { trigger: PlayMakerUnity2d.Trigger2DType.OnTriggerStay2D } stay)
+                                (actor.StaySensors ??= new()).Add((detector, zone, stay));
+                        }
+                    }
+                }
                 if (detector.FsmName != "hero_detect_region" ||
                     detector.FsmVariables.FindFsmString("Enter Event")?.Value != "HERO ENTER" ||
                     detector.FsmVariables.FindFsmString("Exit Event")?.Value != "" ||
-                    detector.FsmVariables.FindFsmString("Stay Event")?.Value != "" ||
-                    !detector.TryGetComponent(out Collider2D zone) || !zone.isTrigger || zone.attachedRigidbody) continue;
+                    detector.FsmVariables.FindFsmString("Stay Event")?.Value != "") continue;
                 var enter = detector.Fsm.GetState("Detect No Stay")?.Actions.OfType<SendTrigger2DEventByName>()
                     .FirstOrDefault(a => a.Enabled && a.trigger == PlayMakerUnity2d.Trigger2DType.OnTriggerEnter2D);
                 if (enter != null) actor.OneShot = (enter, zone);
@@ -518,6 +528,8 @@ internal sealed class OrdinaryTargets {
 
     internal void RefreshBindings() {
         RefreshKnights();
+        var physicsStep = Time.fixedTime != _lastStayStep;
+        _lastStayStep = Time.fixedTime;
         RestorePromotedSensors();
         // A dead/disconnected avatar can disappear without a native physics exit.
         // Deliver the existing exit action only if its final eligible contact vanished.
@@ -548,8 +560,26 @@ internal sealed class OrdinaryTargets {
             if (!Current(actor) && (actor.TracksKnight || actor.HeroVariables.Any(variable => variable.Value))) Body(actor);
             if (actor.Chase != null) EndRunawayChase(actor);
             if (actor.OneShot.Enter != null) RefreshOneShot(actor);
+            if (physicsStep && actor.StaySensors != null && !actor.Health.isDead) RefreshStaySensors(actor);
             if (actor.Roam) RefreshRoam(actor);
             if (actor.ManualMage && actor.Target) RewakeGuard(actor);
+        }
+    }
+
+    private static bool Overlaps(Collider2D area, Collider2D body) =>
+        !Physics2D.GetIgnoreLayerCollision(area.gameObject.layer, body.gameObject.layer) &&
+        !Physics2D.GetIgnoreCollision(area, body) && area.Distance(body).isOverlapped;
+
+    private void RefreshStaySensors(Actor actor) {
+        foreach (var (detector, area, stay) in actor.StaySensors) {
+            if (!detector || !detector.isActiveAndEnabled || !area || !area.isActiveAndEnabled ||
+                area.attachedRigidbody || !stay.Enabled || detector.Fsm.ActiveState != stay.State) continue;
+            foreach (var (body, peer) in _knights) {
+                if (peer == null || !Eligible(actor, body) || body.attachedRigidbody || !Overlaps(area, body)) continue;
+                // One occupied zone, one native callback. The FSM owns windup, damage and rearming.
+                stay.DoTriggerStay2D(body);
+                break;
+            }
         }
     }
 
@@ -561,9 +591,7 @@ internal sealed class OrdinaryTargets {
             if (!control || !control.isActiveAndEnabled || control.Fsm.ActiveState is not { } state ||
                 !state.Transitions.Any(t => t.EventName == enter.sendEvent.Value)) continue;
             foreach (var (body, peer) in _knights) {
-                if (peer == null || !Eligible(actor, body) || !MatchesTrigger(enter, body) ||
-                    Physics2D.GetIgnoreLayerCollision(area.gameObject.layer, body.gameObject.layer) ||
-                    Physics2D.GetIgnoreCollision(area, body) || !area.Distance(body).isOverlapped) continue;
+                if (peer == null || !Eligible(actor, body) || !MatchesTrigger(enter, body) || !Overlaps(area, body)) continue;
                 Select(actor, body);
                 SendPresence(enter, body.gameObject);
                 return;
@@ -952,8 +980,7 @@ internal sealed class OrdinaryTargets {
             var area = fsm.GameObject.GetComponent<Collider2D>();
             if (!area || !area.isActiveAndEnabled) continue;
             foreach (var body in _knights.Keys) {
-                if (MatchesPresence(sensor, enter, body) && !Physics2D.GetIgnoreLayerCollision(area.gameObject.layer, body.gameObject.layer) &&
-                    !Physics2D.GetIgnoreCollision(area, body) && area.Distance(body).isOverlapped) sensor.Bodies.Add(body);
+                if (MatchesPresence(sensor, enter, body) && Overlaps(area, body)) sensor.Bodies.Add(body);
             }
             if (sensor.Bodies.Count == 0) SendPresence(sensor.Exit);
         }

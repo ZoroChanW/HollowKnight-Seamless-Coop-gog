@@ -3,7 +3,6 @@ using System.Linq;
 using Hkmp.Game.Client.Save;
 using Hkmp.Logging;
 using Hkmp.Networking.Packet.Data;
-using Hkmp.Serialization;
 using Hkmp.Util;
 
 namespace Hkmp.Game.Server.Save;
@@ -13,7 +12,7 @@ namespace Hkmp.Game.Server.Save;
 /// data specific to each player. This class is only used for storing the save data while the server is running;
 /// serialization of this data to the save file is done with <see cref="ModSaveFile"/>.
 /// </summary>
-internal class ServerSaveData {
+internal partial class ServerSaveData {
     internal const string FalseKnightClear = "falseKnightDefeated";
     internal const string FalseKnightStatue = "False Knight Boss Scene";
     internal const string DefenderStatue = "Dung Defender Boss Scene";
@@ -104,6 +103,7 @@ internal class ServerSaveData {
     public OrdinaryWorld OrdinaryWorld { get; set; } = new();
     // Shares the authenticated personal-save key. Only the opaque owner ID is for room actors.
     internal Dictionary<string, PersonalShade> Shades { get; set; } = new();
+    internal Dictionary<string, EncounterReturn> Returns { get; set; } = new();
     internal bool TeammateShadeRecovery { get; set; } = true;
     internal bool FixedLoot { get; set; }
 
@@ -299,30 +299,13 @@ internal class ServerSaveData {
         // collected Shape of Unn no longer needs either shiny.
         var slug = fields["slugEncounterComplete"];
         if (world.ContainsKey(slug) && IsSet(personal, fields["gotCharm_28"])) personal.TryAdd(slug, [1]);
-
-        // GG_Atrium's BossSequenceBindingsDoor has eight icons. CountBindings
-        // counts four individual marks per completed door, never the allBindings
-        // or noHits badge.
-        if (!IsSet(world, fields["blueRoomDoorUnlocked"]) && !IsSet(world, fields["blueRoomActivated"])) return;
-        var marks = 0;
-        foreach (var name in map.BossSequenceDoorCompletionVariables) {
-            if (!personal.TryGetValue(fields[name], out var raw) || raw.Length != 2 ||
-                EncodeUtil.DecodeSaveDataValue(name, raw) is not BossSequenceDoorCompletion { Completed: true } door)
-                continue;
-            if (door.BoundNail) marks++;
-            if (door.BoundShell) marks++;
-            if (door.BoundCharms) marks++;
-            if (door.BoundSoul) marks++;
-        }
-        if (marks < 8) return;
-        if (IsSet(world, fields["blueRoomDoorUnlocked"])) personal.TryAdd(fields["blueRoomDoorUnlocked"], [1]);
-        if (IsSet(world, fields["blueRoomActivated"])) personal.TryAdd(fields["blueRoomActivated"], [1]);
     }
 
     // Earlier campaigns exposed these records to every then-registered
     // Knight. Preserve the effective values at migration, never on new joins.
     internal void RestoreRecordOwnership() {
         var map = SaveDataMapping.Instance;
+        RestoreGodhome();
         RestoreWorld(GlobalSaveData, name => PlayerSaveData.Values.Any(record => IsSet(record, map.PlayerDataIndices[name])));
         // A previous world image is not evidence of either personal kill.
         // Native host and per-member source records remain intact.
@@ -422,6 +405,7 @@ internal class ServerSaveData {
         foreach (var data in playerSaveData) {
             saveData[data.Key] = data.Value;
         }
+        ProjectDoors(saveData, playerSaveData);
 
         currentSave.SaveData = saveData;
 

@@ -46,6 +46,9 @@ internal sealed class SessionMenu : GameStyledMenu {
     private readonly Text[] _responses = new Text[SessionPopulation.Capacity];
     private uint _replyMatch, _actionMatch;
     private bool _directReply;
+    internal static StoryChoice Decisions;
+    private uint _decisionId;
+    private MenuButton _acceptButton;
 
     internal static Networking.Transport.SteamSession Steam;
     private MenuButton _invite;
@@ -344,13 +347,16 @@ internal sealed class SessionMenu : GameStyledMenu {
         AddDivider(page);
         var choices = AddRow(page, "Reply", 108);
         _declineButton = AddReply(false);
-        AddReply(true);
+        _acceptButton = AddReply(true);
 
         MenuButton AddReply(bool accept) {
             var prompt = UIManager.instance.returnMainMenuPrompt;
             var source = prompt.controls.transform.Find(accept ? "YesButton" : "NoButton");
             var button = Instantiate(source.gameObject, choices.transform, false).GetComponent<MenuButton>();
-            MakeCustom(button, Label(accept ? "combatJoin" : "combatDecline"), () => Reply(accept));
+            MakeCustom(button, Label(accept ? "combatJoin" : "combatDecline"), () => {
+                if (_decisionId != 0) Decide(accept);
+                else Reply(accept);
+            });
             button.cancelAction = CancelAction.CustomCancelAction;
             button.customCancelAction = _ => OnBack();
             var layout = button.gameObject.AddComponent<LayoutElement>();
@@ -360,9 +366,39 @@ internal sealed class SessionMenu : GameStyledMenu {
         }
     }
 
+    private void Decide(bool accept) {
+        if (Busy || Decisions?.Pending?.Id != _decisionId) return;
+        Decisions.Reply(accept);
+        RefreshDecision();
+    }
+
+    private void RefreshDecision() {
+        if (Decisions?.Pending is not { } ballot || ballot.Id != _decisionId) return;
+        _challenge.resizeTextForBestFit = true;
+        _challenge.resizeTextMinSize = 25;
+        _challenge.resizeTextMaxSize = 38;
+        _challenge.text = Label(ballot.Branch switch {
+            StoryBallot.Choice.Ritual => "choiceRitual",
+            StoryBallot.Choice.Banish => "choiceBanish",
+            _ => "choiceFlower"
+        }, Decisions.Name(ballot.Initiator));
+        var index = 0;
+        foreach (var vote in ballot.Votes) {
+            _contestants[index].text = Decisions.Name(vote.Key);
+            _responses[index].text = Label(vote.Value ? "choiceApproved" : "combatWaiting");
+            index++;
+        }
+        for (var i = 0; i < _replyRows.Length; i++) _replyRows[i].SetActive(i < index);
+        SetButtonText(_declineButton, Label("cancel"));
+        SetButtonText(_acceptButton, Label(Decisions.Answered ? "combatWaiting" : "choiceConfirm"));
+        if (Decisions.Answered && _acceptButton.interactable) _declineButton.Select();
+        _acceptButton.interactable = !Decisions.Answered;
+    }
+
     private void TryOpenInvitation() {
         var combat = KnightCombat.Instance;
-        if (!combat.CanReply || combat.MatchId == _replyMatch || Busy || gameObject.activeInHierarchy ||
+        var decision = Decisions?.Pending;
+        if (decision == null && (!combat.CanReply || combat.MatchId == _replyMatch) || Busy || gameObject.activeInHierarchy ||
             InternalChatBox?.HoldsMovement == true) return;
         var gm = global::GameManager.instance;
         var ui = UIManager.instance;
@@ -376,7 +412,9 @@ internal sealed class SessionMenu : GameStyledMenu {
             !KnightContacts.CanChallenge() || !KnightContacts.CanMove(hero, false) ||
             hero.cState.attacking || hero.cState.nailCharging || hero.cState.onConveyor || hero.cState.onConveyorV) return;
 
-        _replyMatch = combat.MatchId;
+        if (decision != null && !Decisions.CanOpen()) return;
+        _decisionId = decision?.Id ?? 0;
+        _replyMatch = decision == null ? combat.MatchId : 0;
         ShowPage(CombatReplyPage, instant: true);
         Screen.defaultHighlight = _declineButton;
         Busy = _directReply = true;
@@ -391,6 +429,13 @@ internal sealed class SessionMenu : GameStyledMenu {
     private void OnDisable() {
         if (!_directReply) return;
         Busy = _directReply = false;
+        if (_decisionId == 0) return;
+        if (_decisionId == Decisions?.Pending?.Id) Decisions.Reply(false);
+        _decisionId = 0;
+        _acceptButton.interactable = true;
+        _challenge.resizeTextForBestFit = false;
+        SetButtonText(_declineButton, Label("combatDecline"));
+        SetButtonText(_acceptButton, Label("combatJoin"));
     }
 
     private void RefreshCombat() {
@@ -659,7 +704,8 @@ internal sealed class SessionMenu : GameStyledMenu {
 
     protected override void OnBack() {
         if (Busy) return;
-        if (_directReply) ResumePlay();
+        if (_decisionId != 0) Decide(false);
+        else if (_directReply) ResumePlay();
         else if (CurrentPage == CombatReplyPage) ShowPage(PartnersPage);
         else if (CurrentPage == HelpPage) ShowPage(DiagnosticsPage);
         else if (CurrentPage == DiagnosticsPage) ShowPage(StatusPage);
@@ -691,12 +737,13 @@ internal sealed class SessionMenu : GameStyledMenu {
         else _help = null;
         _checking = false;
         RefreshTitle();
-        RefreshPartners();
+        if (_decisionId != 0) RefreshDecision();
+        else RefreshPartners();
     }
 
     private void RefreshTitle() {
         Screen.title.GetComponent<Text>().text = Label(CurrentPage switch {
-            CombatReplyPage => "combatInvitation",
+            CombatReplyPage => _decisionId != 0 ? "choiceTitle" : "combatInvitation",
             StatusPage => "roomPage",
             DiagnosticsPage => "netAdvanced",
             HelpPage => "helpFeedback",
@@ -716,7 +763,8 @@ internal sealed class SessionMenu : GameStyledMenu {
             if (!ui || !gm || !gm.isPaused || ui.currentDynamicMenu != Screen ||
                 ui.IsAnimatingMenus || ui.IsFadingMenu || !gm.inputHandler.pauseAllowed) return;
             var combat = KnightCombat.Instance;
-            if (_actions == null || !combat.CanReply || _replyMatch != combat.MatchId) {
+            if (_actions == null || (_decisionId != 0 ? Decisions?.Pending?.Id != _decisionId :
+                !combat.CanReply || _replyMatch != combat.MatchId)) {
                 ResumePlay();
                 return;
             }
@@ -738,6 +786,10 @@ internal sealed class SessionMenu : GameStyledMenu {
         if (CurrentPage == HelpPage && _helpPending && _help?.Pending == false) DrawHelp();
         if (Time.unscaledTime >= _nextRefresh) {
             _nextRefresh = Time.unscaledTime + 0.25f;
+            if (_decisionId != 0) {
+                RefreshDecision();
+                return;
+            }
             if (!Busy && CurrentPage == CombatReplyPage &&
                 (!KnightCombat.Instance.CanReply || _replyMatch != KnightCombat.Instance.MatchId)) {
                 ShowPage(PartnersPage);

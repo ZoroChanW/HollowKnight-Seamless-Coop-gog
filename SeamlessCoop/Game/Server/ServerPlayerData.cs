@@ -12,14 +12,17 @@ internal class ServerPlayerData : IServerPlayer {
     internal bool WarriorRewards { get; set; }
     internal bool StoryFinale { get; set; }
     internal bool PersonalJournal { get; set; }
+    internal bool CooperativeChallenges { get; set; }
     internal bool MixedQuests { get; set; }
     internal bool PendingAdmission { get; set; }
+    internal Networking.Packet.Data.GodhomeDoor.Ticket? ClosedChallenge;
     internal byte TrialDoor;
     internal ushort? NpcDeparture;
     internal readonly System.Collections.Generic.HashSet<byte> PaidTolls = new();
     internal bool MatchOffered;
     internal bool RoomViewOffered;
     internal uint LastRoomQuery;
+    internal uint LastStoryRequest;
     internal bool Ready;
     internal MatchProgress MatchOffer;
     internal int LastMatchRequest;
@@ -27,6 +30,8 @@ internal class ServerPlayerData : IServerPlayer {
     internal (ChallengeParticipants Origin, uint Visit)? DreamDeparture { get; set; }
     internal uint EssenceSequence { get; set; }
     internal uint ShadeSequence { get; set; }
+    internal uint VitalsSequence;
+    internal Networking.Packet.Data.EncounterVitals Vitals;
     internal uint SummoningShade { get; set; }
     internal bool KeyPayments { get; set; }
     internal uint LastDoorRequest { get; set; }

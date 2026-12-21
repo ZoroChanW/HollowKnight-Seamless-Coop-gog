@@ -25,7 +25,9 @@ internal sealed record AdmissionProfile(byte[] Game, byte[] Mod, byte[] Content,
     // Rule 3: a legacy host can enable global player damage on just one side.
     // Rule 4: population frames can carry a Boss increment, and stun snapshots
     // project fractional multipliers. Older clients would read a false headcount.
-    private const byte SupportedRules = 4;
+    // Rules 5 separate challenge instances and split shared bindings from
+    // private no-hit data. A rule-4 peer could bypass both and story votes.
+    private const byte SupportedRules = 5;
     private static readonly Dictionary<string, string> Messages =
         FileUtil.LoadObjectFromEmbeddedJson<Dictionary<string, string>>("Hkmp.Resource.admission.json");
 

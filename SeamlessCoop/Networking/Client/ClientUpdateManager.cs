@@ -54,6 +54,10 @@ internal class ClientUpdateManager : UdpUpdateManager<ServerUpdatePacket, Server
         lock (Lock) _participation = null;
     }
 
+    internal void ResumeDeath() {
+        lock (Lock) _participation = new ArenaParticipation { Room = Room, Dead = true };
+    }
+
     public void AdmitToArena() {
         lock (Lock) {
             if (Room.Lease == 0 || _participation != null) return;
@@ -130,6 +134,7 @@ internal class ClientUpdateManager : UdpUpdateManager<ServerUpdatePacket, Server
             SetSaveUpdate(SaveUpdate.MixedQuests, [1]);
             SetSaveUpdate(MatchLevel.Index, [1]);
             SetSaveUpdate(RoomFrame.Index, [1]);
+            SetSaveUpdate(GodhomeDoor.Index, [1]);
             CurrentUpdatePacket.ShadeCapability = true;
             CurrentUpdatePacket.SetSendingPacketData(ServerUpdatePacketId.Slice, sliceData);
         }

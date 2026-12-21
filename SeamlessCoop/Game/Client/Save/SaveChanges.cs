@@ -16,7 +16,7 @@ namespace Hkmp.Game.Client.Save;
 /// Class that handles incoming save changes that have an immediate effect in the current scene for the local player.
 /// E.g. breakable walls that also break in another scene, tollgates that are being paid, stag station being bought.
 /// </summary>
-internal class SaveChanges {
+internal partial class SaveChanges {
     // Adapted from HKMultiplayerMOD QuestNpcSync.CanRecheck, Recheck and
     // RecheckToggles (MIT, Yesid Robayo). Keep only the authored readers and
     // temporary actor of this qualified quest. Never restart a writer or dialogue.
@@ -55,6 +55,15 @@ internal class SaveChanges {
 
     internal void NoteBranchReader(On.HutongGames.PlayMaker.Actions.PlayerDataBoolTest.orig_OnEnter orig,
         PlayerDataBoolTest action) {
+        // The troupe's departure must not strand an existing owner's personal
+        // notch. Town's native fallback still checks gotGrimmNotch and handles
+        // pickup. Never fake a banishment for Divine, Nymm or other readers.
+        if (action.boolName?.Value == "destroyedNightmareLantern" && action.Fsm.Name == "Divine Charm Return" &&
+            action.Fsm.GameObject.name == "Charm Notch" && action.Fsm.GameObject.scene.name == "Town" &&
+            PlayerData.instance.defeatedNightmareGrimm && PlayerData.instance.gotCharm_40) {
+            action.Finish();
+            return;
+        }
         if (WorldDefeat(action.Fsm.GameObject, action.boolName?.Value)) {
             if (action.isTrue != null) action.Fsm.Event(action.isTrue);
             action.Finish();
@@ -266,6 +275,7 @@ internal class SaveChanges {
     // Re-evaluate cold readers after a snapshot. Only a live edge can
     // start a witness sequence. Never replay a reward or eligibility check.
     private void RecheckStory(UnityEngine.SceneManagement.Scene scene) {
+        RecheckGodhome(scene);
         var archive = scene.name == BossRoster.ArchiveRoom && _storyChanges.Contains("summonedMonomon") &&
             PlayerData.instance.summonedMonomon && !PlayerData.instance.monomonDefeated;
         var refreshTank = archive && !ShowArchiveOpening();
@@ -288,6 +298,13 @@ internal class SaveChanges {
                     root.SetActive(false);
                 if (root.GetComponent<DeactivateIfPlayerdataFalse>()?.boolName == "dungDefenderAwoken")
                     root.SetActive(true);
+            }
+        }
+        if (scene.name == "Town" && (_storyChanges.Contains("troupeInTown") || _storyChanges.Contains("nymmInTown"))) {
+            foreach (var root in scene.GetRootGameObjects()) {
+                var flag = root.GetComponent<DeactivateIfPlayerdataFalse>()?.boolName;
+                if (flag is "troupeInTown" or "nymmInTown" && _storyChanges.Contains(flag))
+                    root.SetActive(PlayerData.instance.GetBoolInternal(flag));
             }
         }
         var prince = scene.name == DreamWake.Prince.Room && _storyChanges.Contains("greyPrinceDefeats");
@@ -433,9 +450,12 @@ internal class SaveChanges {
                 go.SetActive(false);
                 continue;
             }
-            if (_storyChanges.Contains("destroyedNightmareLantern") && scene.name == "Town" &&
-                (go.name == "divine_tent" && fsm.FsmName == "FSM" && fsm.ActiveStateName == "Check" ||
-                 go.name == "Divine Charm" && fsm.FsmName == "Divine Charm Return" && fsm.ActiveStateName == "Inactive")) {
+            if (scene.name == "Town" && (
+                _storyChanges.Contains("destroyedNightmareLantern") && go.name == "divine_tent" &&
+                fsm.FsmName == "FSM" && fsm.ActiveStateName == "Check" ||
+                fsm.FsmName == "Divine Charm Return" && fsm.ActiveStateName == "Inactive" &&
+                (_storyChanges.Contains("destroyedNightmareLantern") ||
+                 go.name == "Charm Notch" && _storyChanges.Contains("defeatedNightmareGrimm")))) {
                 Restart(fsm);
                 continue;
             }

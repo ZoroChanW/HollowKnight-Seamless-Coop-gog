@@ -96,20 +96,7 @@ internal class BossRoster : IRoomData {
 
     // Native BossSceneController combat rooms only. The endless Ordeal
     // participates in dream death and reset, but never reports victory.
-    internal static bool Godhome(string room) => room is Ordeal or
-        "GG_Broken_Vessel" or "GG_Brooding_Mawlek" or "GG_Brooding_Mawlek_V" or "GG_Collector" or
-        "GG_Collector_V" or "GG_Crystal_Guardian" or "GG_Crystal_Guardian_2" or "GG_Dung_Defender" or
-        "GG_Failed_Champion" or "GG_False_Knight" or "GG_Flukemarm" or "GG_Ghost_Galien" or
-        "GG_Ghost_Gorb" or "GG_Ghost_Gorb_V" or "GG_Ghost_Hu" or "GG_Ghost_Markoth" or
-        "GG_Ghost_Markoth_V" or "GG_Ghost_Marmu" or "GG_Ghost_Marmu_V" or "GG_Ghost_No_Eyes" or
-        "GG_Ghost_No_Eyes_V" or "GG_Ghost_Xero" or "GG_Ghost_Xero_V" or "GG_God_Tamer" or
-        "GG_Grey_Prince_Zote" or "GG_Grimm" or "GG_Grimm_Nightmare" or "GG_Gruz_Mother" or
-        "GG_Gruz_Mother_V" or "GG_Hive_Knight" or "GG_Hollow_Knight" or "GG_Hornet_1" or "GG_Hornet_2" or
-        "GG_Lost_Kin" or "GG_Mage_Knight" or "GG_Mage_Knight_V" or "GG_Mantis_Lords" or
-        "GG_Mantis_Lords_V" or "GG_Mega_Moss_Charger" or "GG_Nailmasters" or "GG_Nosk" or
-        WingedNosk or "GG_Nosk_V" or "GG_Oblobbles" or "GG_Painter" or "GG_Radiance" or "GG_Sly" or
-        "GG_Soul_Master" or "GG_Soul_Tyrant" or "GG_Traitor_Lord" or "GG_Uumuu" or "GG_Uumuu_V" or
-        "GG_Vengefly" or "GG_Vengefly_V" or "GG_Watcher_Knights" or "GG_White_Defender";
+    internal static bool Godhome(string room) => room == Ordeal || GodhomeDoor.Battle(room);
 
     // Hall and Pantheon rooms reuse campaign actors and pooled corpses.
     // Their first-encounter and world clears must stay in the campaign.

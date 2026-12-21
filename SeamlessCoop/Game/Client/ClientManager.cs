@@ -283,12 +283,6 @@ internal partial class ClientManager : IClientManager {
         
         ModHooks.FinishedLoadingModsHook += _addonManager.LoadAddons;
         
-        // Check if there is a valid authentication key and if not, generate a new one
-        if (!AuthUtil.IsValidAuthKey(_modSettings.AuthKey)) {
-            _modSettings.AuthKey = AuthUtil.GenerateAuthKey();
-        }
-        
-        // Then authorize the key on the locally hosted server
         serverManager.AuthorizeKey(_modSettings.AuthKey);
         _localServer = serverManager;
 
@@ -301,7 +295,12 @@ internal partial class ClientManager : IClientManager {
         _uiManager.RequestServerStartHostEvent += _ => {
             _saveManager.IsHostingServer = true;
             if (_uiManager.SelectedCampaign is {} campaign) {
-                var world = campaign.ReadWorld();
+                var progress = campaign.ReadProgress();
+                var world = new Dictionary<ushort, byte[]>(progress.GlobalSaveData);
+                if (progress.PlayerSaveData.TryGetValue(_modSettings.AuthKey, out var local)) {
+                    progress.ProjectDoors(world, local);
+                    SaveManager.RestoreHostStatues(local);
+                }
                 Server.Save.ServerSaveData.RestoreWorld(world, name =>
                     campaign.Members.PlayerSaveData.Values.Any(member =>
                         member.PlayerDataEntries.Exists(entry => entry.Name == name && entry.Value is true)));
@@ -786,14 +785,19 @@ internal partial class ClientManager : IClientManager {
         _entityManager.Shades.Purchase.Load(_fullSynchronisation && _netClient.ShadeRecovery, serverInfo.CurrentSave.SaveData);
 
         _entityManager.Shades.Gifts.Load(_saveManager.Doors.Enabled, serverInfo.CurrentSave.SaveData);
+        _entityManager.Boss.LoadReturn(serverInfo.CurrentSave, _entityManager.Shades.Gifts.Login);
         SessionMenu.Steam = _uiManager.Steam;
         if (_autoConnect) {
             SessionMenu.Host = _localServer;
             if (_entityManager.Shades.Gifts.Login == 0) SessionMenu.UpdateInstalled(_entityManager.Shades.Gifts);
         }
         _saveManager.Essence = AbsentEssence.Load(_netClient, _entityManager.Shades.Gifts.Login, serverInfo.CurrentSave.SaveData);
+        if (serverInfo.CurrentSave.SaveData.Remove(GodhomeDoor.Index, out var door))
+            _saveManager.Challenges.Connect(_entityManager.Shades.Gifts.Login, door);
         if (serverInfo.CurrentSave.SaveData.Remove(RoomFrame.Index, out var view) && view is [1])
             _saveManager.Progress.Bind(_netClient, _entityManager, _serverSettings);
+        if (serverInfo.CurrentSave.SaveData.Remove(StoryBallot.Index, out var vote) && vote is [1])
+            _entityManager.Decisions.Connect(_entityManager.Shades.Gifts.Login, _username);
         SessionMenu.Status = _saveManager.Progress;
         SessionMenu.Spectator = _fullSynchronisation ? _entityManager.Boss : null;
         _saveManager.PersonalJournal = serverInfo.CurrentSave.SaveData.Remove(SaveUpdate.PersonalJournal);
@@ -966,6 +970,7 @@ internal partial class ClientManager : IClientManager {
             if (retry) _netClient.UpdateManager.ResetArenaParticipation();
             _netClient.UpdateManager.AcceptBootstrap(bootstrap.Room);
             _netClient.UpdateManager.Room = bootstrap.Room;
+            if (initial) _saveManager.Challenges.InspectWhenReady();
             _entityManager.DiscardPendingUpdates();
             if (retry) _entityManager.RetryArena(bootstrap.Encounter, bootstrap.SceneHost);
             _entityManager.ApplySpawns(bootstrap.Spawns, initial);
@@ -1022,6 +1027,7 @@ internal partial class ClientManager : IClientManager {
             }
             _beforeBootstrap.RemoveAll(data => data.Room.Lease <= bootstrap.Room.Lease);
             _entityManager.Arena?.FinishBootstrap();
+            if (initial) _entityManager.Boss.Resume(_lastScene, bootstrap.Encounter);
             ReleaseRoomInput();
         }
     }
@@ -1467,7 +1473,8 @@ internal partial class ClientManager : IClientManager {
     private void AcceptRoomInput(On.HeroController.orig_AcceptInput orig, HeroController hero) {
         var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
         if (_netClient.IsConnected && !_sceneHostDetermined && _lastScene == scene &&
-            _netClient.UpdateManager.BossParticipants && BossRoster.Supports(scene)) {
+            _netClient.UpdateManager.BossParticipants &&
+            (BossRoster.Supports(scene) || _entityManager.Boss.WaitingForReturn(scene))) {
             // The walk-in leaves horizontal velocity for the first input-driven movement
             // update to consume. During a delayed baseline there is no such update yet.
             var body = hero.GetComponent<Rigidbody2D>();

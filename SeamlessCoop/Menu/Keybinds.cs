@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using InControl;
+using MonoMod.Cil;
 
 namespace Hkmp.Menu;
 
@@ -53,4 +55,53 @@ internal class Keybinds : PlayerActionSet {
         ExitSpectatorKey.AddDefaultBinding(Key.End);
         ExitSpectatorButton.AddDefaultBinding(InputControlType.RightStickButton);
     }
+
+#if HK_UNITY6
+    // InControl waits for an empty scan before accepting the next press and release.
+    // A key held across an invite can otherwise block even the title's keyboard menu.
+    private readonly HashSet<Key> _held = new();
+    private MappableKey _row;
+
+    internal void EnableKeyboardRebinding(System.Func<bool> connected) {
+        On.MappableKey.ListenForNewButton += (orig, row) => {
+            _held.Clear();
+            _row = null;
+            var ui = UIManager.instance;
+            if (ui && ui.menuState == GlobalEnums.MainMenuState.KEYBOARD_MENU &&
+                (connected() || !GameManager.instance.IsGameplayScene()) &&
+                InputManager.KeyboardProvider is { } keyboard) {
+                _row = row;
+                for (var key = Key.LeftShift; key <= Key.QuestionMark; key++)
+                    if (keyboard.GetKeyIsPressed(key)) _held.Add(key);
+            }
+            orig(row);
+        };
+
+        // Only the binding listener. Don't reset the keyboard or change gameplay/AnyKey.
+        IL.InControl.KeyBindingSourceListener.Listen += il => {
+            var cursor = new ILCursor(il);
+            if (!cursor.TryGotoNext(i => i.MatchCall<KeyCombo>(nameof(KeyCombo.Detect)))) return;
+            cursor.Remove();
+            cursor.EmitDelegate<System.Func<bool, KeyCombo>>(DetectBinding);
+        };
+    }
+
+    private KeyCombo DetectBinding(bool modifiers) {
+        var detected = KeyCombo.Detect(modifiers);
+        if (!modifiers || _held.Count == 0 || !_row || UIManager.instance.uiButtonSkins.listeningKey != _row ||
+            InputManager.KeyboardProvider is not { } keyboard) return detected;
+
+        _held.RemoveWhere(key => !keyboard.GetKeyIsPressed(key));
+        if (detected.IncludeCount == 0 || !_held.Contains(detected.GetInclude(0))) return detected;
+
+        // Match Detect(true)'s individual modifiers and first-key order.
+        detected.Clear();
+        for (var key = Key.LeftShift; key <= Key.QuestionMark; key++) {
+            if (_held.Contains(key) || !keyboard.GetKeyIsPressed(key)) continue;
+            detected.AddInclude(key);
+            break;
+        }
+        return detected;
+    }
+#endif
 }

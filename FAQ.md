@@ -26,6 +26,10 @@ Under **Personal settings**, turn on **Mark my Knight** or increase **Teammate t
 
 No. Use the Steam version of Hollow Knight on 64-bit Windows.
 
+## Will an unofficial copy work?
+
+Compatibility isn't guaranteed. Only the Steam version of Hollow Knight 1.5.12620 is supported, even for direct IP connections.
+
 ## How do I change my skin?
 
 1. Extract the skin. Put the folder containing `Knight.png` in `hollow_knight_Data\Managed\Mods\SeamlessCoop\CustomKnight` inside your game folder. You don't need to install CustomKnight.
@@ -34,6 +38,13 @@ No. Use the Steam version of Hollow Knight on 64-bit Windows.
 ## What if teammates can't see my skin?
 
 Ask the host to enable **Allow skins** and teammates to enable **Teammate skins**. They don't need to install your skin. Custom HUDs and some effects don't sync.
+
+## How do we connect with Radmin VPN?
+
+1. The host creates a Radmin VPN network. Teammates join with the network name and password.
+2. Everyone selects **Seamless Co-op → IP connection** in the game.
+3. **Host**, enter only your name and port (e.g. `26950`) and select **Host via IP**. Load a save, then copy the 8-character code from **Pause → Teammates → Game code**. Send it privately to teammates with your Radmin IP and port.
+4. **Teammates**, enter your name, the host's Radmin IP, the same port and the game code. Select **Connect**.
 
 ## What if only teammates and bosses stutter on Steam?
 

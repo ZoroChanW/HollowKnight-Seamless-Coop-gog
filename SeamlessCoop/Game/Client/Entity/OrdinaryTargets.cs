@@ -22,6 +22,7 @@ internal sealed class OrdinaryTargets {
         public uint TargetVisit;
         public FsmGameObject[] HeroVariables;
         public FsmGameObject Aim;
+        public HashSet<FsmState> Pursuit;
         public ChaseExit Chase;
         public PlayMakerFSM[] Controls;
         public (PlayMakerFSM Control, Collider2D Area, Trigger2dEvent Entry) ParentTrigger;
@@ -78,6 +79,7 @@ internal sealed class OrdinaryTargets {
         On.HutongGames.PlayMaker.FsmState.OnEnter += OnDecision;
         On.HutongGames.PlayMaker.FsmState.OnFixedUpdate += OnArenaPhysics;
         On.HutongGames.PlayMaker.Actions.DistanceFly.DoBuzz += Steer;
+        On.HutongGames.PlayMaker.Actions.DistanceFlyV2.DoBuzz += Steer;
         On.HutongGames.PlayMaker.Actions.ChaseObject.DoBuzz += Chase;
         On.HutongGames.PlayMaker.Actions.ChaseObjectV2.DoChase += Chase;
         On.HutongGames.PlayMaker.Actions.ChaseObjectGround.DoChase += Chase;
@@ -105,6 +107,7 @@ internal sealed class OrdinaryTargets {
         On.HutongGames.PlayMaker.FsmState.OnEnter -= OnDecision;
         On.HutongGames.PlayMaker.FsmState.OnFixedUpdate -= OnArenaPhysics;
         On.HutongGames.PlayMaker.Actions.DistanceFly.DoBuzz -= Steer;
+        On.HutongGames.PlayMaker.Actions.DistanceFlyV2.DoBuzz -= Steer;
         On.HutongGames.PlayMaker.Actions.ChaseObject.DoBuzz -= Chase;
         On.HutongGames.PlayMaker.Actions.ChaseObjectV2.DoChase -= Chase;
         On.HutongGames.PlayMaker.Actions.ChaseObjectGround.DoChase -= Chase;
@@ -286,25 +289,7 @@ internal sealed class OrdinaryTargets {
                 if (enter != null) actor.OneShot = (enter, zone);
             }
             BindOrdinaryAim(actor);
-            // The actor can be asleep under a spawner or already awake
-            // under a single guard controller. In both, a static remote
-            // body cannot trip the parent's untagged entry trigger.
-            var parent = hp.transform.parent;
-            if (parent && parent.TryGetComponent(out Collider2D area) && area.isTrigger &&
-                parent.TryGetComponent(out PlayMakerFSM control)) {
-                var spawn = !hp.gameObject.activeSelf && control.FsmName == "FSM" &&
-                    control.FsmStates.Any(s => s.Name == "Activate" && s.Actions.Any(a => a is ActivateAllChildren));
-                var guard = control.FsmName == "Control" && parent.name == "Battle Scene" &&
-                    control.FsmStates.Any(s => s.Name == "Activate" &&
-                        s.Actions.Any(a => a is SendEventByName send && send.sendEvent.Value == "BG CLOSE"));
-                if (spawn || guard) {
-                    var entry = control.FsmStates.FirstOrDefault(s => s.Name == (spawn ? "Detect" : "Idle"))?
-                        .Actions.OfType<Trigger2dEvent>().FirstOrDefault(a => a.Enabled &&
-                            a.sendEvent.Name == (spawn ? "ENTER" : "HIT") && string.IsNullOrEmpty(a.collideTag.Value) &&
-                            a.trigger == PlayMakerUnity2d.Trigger2DType.OnTriggerEnter2D);
-                    if (entry != null) actor.ParentTrigger = (control, area, entry);
-                }
-            }
+            BindParentTrigger(actor, hp);
         }
         // Archives reads the global Hero directly on every physics tick and
         // at each zap. Give those actions a private selector, never mutate the
@@ -379,15 +364,73 @@ internal sealed class OrdinaryTargets {
         return actor;
     }
 
+    // Remote bodies and static sensors have no Unity enter callback. Follow
+    // the actual transition rather than the spawner's name. Do not start
+    // a wave, free a captive or open a gate merely for having a trigger.
+    private static void BindParentTrigger(Actor actor, HealthManager hp) {
+        var parent = hp.transform.parent;
+        if (!parent || !parent.TryGetComponent(out Collider2D area) || !area.isTrigger ||
+            !parent.TryGetComponent(out PlayMakerFSM control)) return;
+
+        var detector = area.gameObject.layer == (int)GlobalEnums.PhysLayers.HERO_DETECTOR;
+        var guard = control.FsmName == "Control" && parent.name == "Battle Scene";
+        if (!detector && !guard && control.FsmName != "FSM") return;
+        foreach (var state in control.FsmStates) {
+            if (state.Name is not ("Idle" or "Detect")) continue;
+            foreach (var entry in state.Actions.OfType<Trigger2dEvent>()) {
+                if (!entry.Enabled || !string.IsNullOrEmpty(entry.collideTag.Value) ||
+                    entry.trigger != PlayMakerUnity2d.Trigger2DType.OnTriggerEnter2D) continue;
+                var signal = entry.sendEvent?.Name;
+                var next = state.Transitions.FirstOrDefault(t => t.EventName == signal)?.ToState;
+                if (next == null) continue;
+                var actions = control.Fsm.GetState(next)?.Actions;
+                if (actions == null) continue;
+                var spawn = signal == "ENTER" && state.Name == "Detect" && !hp.gameObject.activeSelf &&
+                    actions.Any(a => a is ActivateAllChildren && a.Enabled);
+                var close = guard && signal == "HIT" && actions.Any(a =>
+                    a is SendEventByName send && send.Enabled && send.sendEvent.Value == "BG CLOSE");
+                var wake = detector && actions.Length == 1 && actions[0] is SendEventByName { Enabled: true } notify &&
+                    notify.sendEvent.Value is "BATTLE START" or "WAKE" && actor.Controls.Any(f =>
+                        f.FsmStates.Any(s => s.Transitions.Any(t => t.EventName == notify.sendEvent.Value)));
+                if (!spawn && !close && !wake) continue;
+                actor.ParentTrigger = (control, area, entry);
+                return;
+            }
+        }
+    }
+
     // Like the Boss selectors above, replace only actual references to
     // the global Hero. Keep local FSM variables and sleep decisions intact.
     private static void BindOrdinaryAim(Actor actor) {
         var hero = FsmVariables.GlobalVariables.FindFsmGameObject("Hero");
+        if (hero == null) return;
         FsmGameObject selected = null;
+        // Ground and flying chases may read the global directly, bypassing
+        // GetHero. Retarget at their native decision, never mid-trajectory.
+        FsmGameObject Pursue(FsmState state) {
+            (actor.Pursuit ??= new()).Add(state);
+            return selected ??= new FsmGameObject();
+        }
+
         foreach (var control in actor.Controls) {
             foreach (var state in control.FsmStates) {
                 foreach (var action in state.Actions) {
                     switch (action) {
+                        case ChaseObjectGround ground when ReferenceEquals(ground.target, hero):
+                            ground.target = Pursue(state);
+                            break;
+                        case ChaseObject chase when ReferenceEquals(chase.target, hero):
+                            chase.target = Pursue(state);
+                            break;
+                        case ChaseObjectV2 chase when ReferenceEquals(chase.target, hero):
+                            chase.target = Pursue(state);
+                            break;
+                        case DistanceFly fly when ReferenceEquals(fly.target, hero):
+                            fly.target = Pursue(state);
+                            break;
+                        case DistanceFlyV2 fly when ReferenceEquals(fly.target, hero):
+                            fly.target = Pursue(state);
+                            break;
                         case CheckTargetDirection direction when actor.OneShot.Enter != null && ReferenceEquals(direction.target, hero):
                             direction.target = selected ??= new FsmGameObject();
                             break;
@@ -547,10 +590,10 @@ internal sealed class OrdinaryTargets {
         foreach (var actor in _actors.Values) {
             if (!actor.Health) continue;
             var (control, area, entry) = actor.ParentTrigger;
-            if (control && control.isActiveAndEnabled && control.Fsm.ActiveState == entry.State &&
+            if (control && control.isActiveAndEnabled && entry.Enabled && control.Fsm.ActiveState == entry.State &&
                 area && area.isActiveAndEnabled && !actor.Health.isDead) {
                 foreach (var (body, peer) in _knights) {
-                    if (peer == null || !Eligible(actor, body) || !area.Distance(body).isOverlapped) continue;
+                    if (peer == null || !Eligible(actor, body) || !Overlaps(area, body)) continue;
                     control.Fsm.Event(entry.sendEvent);
                     break;
                 }
@@ -652,14 +695,15 @@ internal sealed class OrdinaryTargets {
 
     // Initial ties retain native discovery order. Once acquired, require a full Knight
     // collider width of separation before switching between two perceived candidates.
-    private Collider2D Nearest(Actor actor, Func<Collider2D, bool> perceived) {
+    private Collider2D Nearest(Actor actor, Func<Collider2D, bool> perceived, Collider2D zone = null) {
         RefreshKnights();
         var origin = (Vector2)actor.Health.transform.position;
         Collider2D best = null;
         var nearest = float.PositiveInfinity;
         var retained = float.PositiveInfinity;
         foreach (var body in _knights.Keys) {
-            if (!Eligible(actor, body) || (perceived != null && !perceived(body))) continue;
+            if (!Eligible(actor, body) || (perceived != null && !perceived(body)) ||
+                (zone != null && !Overlaps(zone, body))) continue;
             var distance = Vector2.Distance(origin, body.bounds.center);
             if (body == actor.Target && Current(actor)) retained = distance;
             if (distance >= nearest) continue;
@@ -702,6 +746,10 @@ internal sealed class OrdinaryTargets {
         actor.TracksKnight && actor.HeroVariables.Contains(target) && !Body(actor);
 
     private void Steer(On.HutongGames.PlayMaker.Actions.DistanceFly.orig_DoBuzz orig, DistanceFly action) {
+        if (!AwaitKnight(action.Fsm, action.target)) orig(action);
+    }
+
+    private void Steer(On.HutongGames.PlayMaker.Actions.DistanceFlyV2.orig_DoBuzz orig, DistanceFlyV2 action) {
         if (!AwaitKnight(action.Fsm, action.target)) orig(action);
     }
 
@@ -768,7 +816,7 @@ internal sealed class OrdinaryTargets {
                     direction.target = Body(actor) ? actor.Aim : hero;
             }
         }
-        if (actions.Any(a => a is GetHero or CheckCanSeeHero) ||
+        if (actor.Pursuit?.Contains(state) == true || actions.Any(a => a is GetHero or CheckCanSeeHero) ||
             actions.Any(a => a is DistanceFly) && actions.Any(a => a is WaitRandom)) {
             var best = Perceived(actor);
             if (best) Select(actor, best);
@@ -996,8 +1044,20 @@ internal sealed class OrdinaryTargets {
         c.GotoNext(MoveType.After, op => op.MatchCallOrCallvirt<PlayFsm>(nameof(PlayFsm.GetOwnerDefaultTarget)));
         c.Emit(OpCodes.Ldarg_0);
         c.EmitDelegate<Func<GameObject, GetPosition, GameObject>>((original, action) => {
-            if (!_manager.IsSceneHost || !_fsms.TryGetValue(action.Fsm, out var actor) || action.gameObject.GameObject?.Name != "Hero" ||
-                !ReferenceEquals(action.gameObject.GameObject, FsmVariables.GlobalVariables.FindFsmGameObject("Hero"))) return original;
+            if (!_manager.IsSceneHost || !_fsms.TryGetValue(action.Fsm, out var actor) ||
+                action.gameObject.GameObject?.Name != "Hero") return original;
+            // The native detector caches Hero at initialization, before any
+            // Knight enters its range. Aim only the sight test at an occupant.
+            // The native ray still decides visibility and cannot retarget an attack.
+            if (action.State.Name == "Raycast" && actor.Entity is { OrdinaryTarget: true, BossDecisions: null } &&
+                action.Fsm.GameObject.layer == (int)GlobalEnums.PhysLayers.HERO_DETECTOR &&
+                action.Fsm.GameObject.TryGetComponent(out Collider2D zone) && zone.isTrigger && zone.isActiveAndEnabled) {
+                RefreshKnights();
+                var occupant = Current(actor) && Overlaps(zone, actor.Target) ? actor.Target : Nearest(actor, null, zone);
+                return occupant ? occupant.gameObject : original;
+            }
+            if (!ReferenceEquals(action.gameObject.GameObject, FsmVariables.GlobalVariables.FindFsmGameObject("Hero")))
+                return original;
             // Init tests the entering Knight's height to distinguish floors.
             // No combat target exists yet. A missing transform reads as Y=0.
             if (actor.Entity?.Type == EntityType.Radiance && action.State.Name == "Knight Pull") return original;

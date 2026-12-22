@@ -4,6 +4,14 @@
 
 这里记录公开发布的 Windows 版本。组队时请全员使用同一版本。日期按 UTC 记录。
 
+## [v0.5.0-rc.29](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/tag/v0.5.0-rc.29) · 2026-12-22 · 公开测试版
+
+请先各自备份联机档案，全员升级。GitHub 版 rc.28 可在标题画面更新。
+
+- 深巢的尸蛛可由任一玩家靠近唤醒。苏醒后，其他队友也能打中它，触碰时会正常受伤。
+- 修复部分敌人忽略近处队友、房主阵亡后不再追击存活玩家的问题。
+- 修复假骑士倒地时有人离场，场中留下空气墙的问题。破墙离开再返回的队友也能在胜利后正常通过闸门。
+
 ## [v0.5.0-rc.28](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/tag/v0.5.0-rc.28) · 2026-12-21 · 公开测试版
 
 请先备份联机档案，全员升级。GitHub 版 rc.27 可在标题画面更新。使用过 rc.28 私测版的玩家，请下载完整包并运行 `Setup.exe` 更新。

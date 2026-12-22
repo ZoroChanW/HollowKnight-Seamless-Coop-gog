@@ -146,6 +146,7 @@
     },
     {
         "base_object_name": "False Knight Dream",
+        "detached_parts": ["Terrain Block"],
         "type": "FalseKnight",
         "encounter_member": true,
         "fsm_name": "FalseyControl",
@@ -164,6 +165,7 @@
     },
     {
         "base_object_name": "False Knight New",
+        "detached_parts": ["Terrain Block"],
         "type": "FalseKnight",
         "fsm_name": "FalseyControl",
         "boss_target_decisions": ["First Idle", "Idle", "Move Choice"],

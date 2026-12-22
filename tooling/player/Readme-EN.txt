@@ -6,7 +6,7 @@ Steam on Windows · Setup package
 2. Check the source and archive hash. Extract everything to a local folder outside the game. Do not run from inside the archive. Requires 64-bit Windows and .NET Framework 4.7.2 or newer.
 3. Open Setup.exe in the standard package and choose your language. Check the detected folder. If needed, click Browse and select the Hollow Knight folder shown by Steam under Manage → Browse local files.
 4. Click Install. If Setup already manages this installation, choose Update in the same folder. Wait for the local scenery index to finish. This can take a few minutes. No game art is downloaded or shared.
-On GitHub rc.27, update from the title screen. For a Mono.Cecil.dll conflict or the latest standalone tools, download the full Setup ZIP. Review the list before approving backup and replacement.
+On GitHub rc.28, update from the title screen. For a Mono.Cecil.dll conflict or the latest standalone tools, download the full Setup ZIP. Review the list before approving backup and replacement.
 5. Click Play in Steam. Look for @VERSION at the top left of the title screen. No commands or launch options are needed.
 
 Updating from rc.24

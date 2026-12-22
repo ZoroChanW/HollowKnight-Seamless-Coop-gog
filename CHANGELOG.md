@@ -4,6 +4,14 @@
 
 These are public Windows builds. Everyone in a session should use the same version. Dates use UTC.
 
+## [v0.5.0-rc.29](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/tag/v0.5.0-rc.29) · 2026-12-22 · Public beta
+
+Back up your co-op profiles and update together. On GitHub rc.28, update from the title screen.
+
+- In Deepnest, either player can wake a Corpse Creeper. Once it wakes, teammates can hit it and take contact damage.
+- Some enemies could ignore a nearby teammate or keep chasing a fallen host. They now check for living Knights in range.
+- Fixed an invisible obstacle left behind when a player left the False Knight fight during a knockdown. The gates now open after victory for a teammate who returned after breaking through the wall.
+
 ## [v0.5.0-rc.28](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/tag/v0.5.0-rc.28) · 2026-12-21 · Public beta
 
 Back up your profiles and update as a group. GitHub rc.27 can update from the title screen. If you used a private rc.28 build, run `Setup.exe` from the full public ZIP.

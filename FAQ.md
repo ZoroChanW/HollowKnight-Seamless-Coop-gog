@@ -2,11 +2,11 @@
 
 [Back to the guide](README.md) · [中文](FAQ.zh-CN.md)
 
-## Already on GitHub rc.27?
+## Already on GitHub rc.28?
 
 On the title screen, choose **Seamless Co-op → Mod updates → Download update → Quit and install**. If unavailable, use the [full Setup ZIP](README.md#install-or-update).
 
-## Everyone has rc.28 but joining fails?
+## Still on a private rc.28 build?
 
 If you played a private build, download the public Setup ZIP, run `Setup.exe` and choose **Update**.
 

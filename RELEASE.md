@@ -1,40 +1,32 @@
-# [下载完整安装包 · Download Setup for Windows x64](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.28/SeamlessCoop-Setup-0.5.0-rc.28.zip)
+# [下载完整安装包 · Download Setup for Windows x64](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.29/SeamlessCoop-Setup-0.5.0-rc.29.zip)
 
-**NOON · Public Beta 0.5.0-rc.28 · Steam 1.5.12620 · 2–6 人 / players**
+**NOON · Public Beta 0.5.0-rc.29 · Steam 1.5.12620 · 2–6 人 / players**
 
 **更新前请关闭游戏，各自备份 `%LOCALAPPDATA%\SeamlessCoopSteam\Profile`。所有队友都要更新。**<br>
 **Close the game and back up the profile above on each PC. Everyone needs the update.**
 
-- **GitHub rc.27**　标题画面选 **无缝联机 → 模组更新 → 下载更新 → 退出并安装**，无需读档。<br>
+- **GitHub rc.28**　标题画面选 **无缝联机 → 模组更新 → 下载更新 → 退出并安装**，无需读档。<br>
   From the title screen, choose **Seamless Co-op → Mod updates → Download update → Quit and install**.
 - **首次安装、旧版 rc.28 私测包或无法在线更新**　完整解压上方安装包，运行 `Setup.exe`，在游戏目录选择安装或更新，再从 Steam 启动。<br>
   **New install, private rc.28 build or no online update?** Extract the full ZIP, run `Setup.exe`, install or update in your game folder, then launch from Steam.
 
-[中文指南](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/blob/main/README.zh-CN.md) · [English guide](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop#readme) · [SHA-256](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.28/SHA256SUMS-0.5.0-rc.28.txt)
+[中文指南](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/blob/main/README.zh-CN.md) · [English guide](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop#readme) · [SHA-256](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.29/SHA256SUMS-0.5.0-rc.29.txt)
 
 ## 本次更新 · What's new
 
-- 可以与队友一起挑战神居的诸神堂和万神殿，也可以分组挑战。中途加入万神殿会沿用本次束缚，诸神堂奖章按个人记录。<br>
-  Take on the Hall of Gods and Pantheons together or split into separate challenges. Late arrivals inherit the current Pantheon bindings. Hall of Gods medals are personal.
-- 队友受伤时，Boss 继续行动。受伤玩家仍有受击动作和击退。修复房主阵亡后部分敌人停止索敌，以及苍绿之径食人花漏判队友的问题。<br>
-  Bosses keep moving when a teammate takes a hit. The injured Knight still reacts and recoils. Fixed enemies losing their targets after the host dies and Greenpath plants missing teammates.
-- 战斗中重连会检查当前挑战和生死状态。修复神居进场遇到团灭时卡住，以及回场后需要重开雕像菜单的问题。<br>
-  Rejoining a fight restores participation and spectator status. Fixed getting stuck when the party wipes during entry and having to reopen the statue menu after returning.
-- 进入梦魇之王战斗、放逐格林剧团、向寻神者献花前，需要所有在线玩家同意。<br>
-  All online players must agree before entering the Nightmare King fight, banishing the Grimm Troupe or giving the Delicate Flower to the Godseeker.
-- 首次联机前保存角色身份，降低客机闪退后被当成新角色的风险。已经丢失的身份无法自动找回。<br>
-  New identities are saved before connecting so a crash before the first normal exit is less likely to leave a guest starting over. Previously lost identities cannot be restored automatically.
-- 修复乌恩之形变身后队友贴图错乱、追平满级骨钉后钉子匠对话卡住，以及旧按键占用导致改键无响应的问题。<br>
-  Fixed garbled teammate sprites after Shape of Unn, the Nailsmith dialogue freezing after catching up to the Pure Nail, and keyboard rebinding getting stuck on a held key.
-- 改善网络乱序或丢包时的消息处理，减少异常断线。<br>
-  Improved handling of lost or reordered packets to reduce unexpected disconnects.
+- 深巢的尸蛛可由任一玩家靠近唤醒。苏醒后，其他队友也能打中它，触碰时会正常受伤。<br>
+  In Deepnest, either player can wake a Corpse Creeper. Once it wakes, teammates can hit it and take contact damage.
+- 修复部分敌人忽略近处队友、房主阵亡后不再追击存活玩家的问题。<br>
+  Some enemies could ignore a nearby teammate or keep chasing a fallen host. They now check for living Knights in range.
+- 修复假骑士倒地时有人离场，场中留下空气墙的问题。破墙离开再返回的队友也能在胜利后正常通过闸门。<br>
+  Fixed an invisible obstacle left behind when a player left the False Knight fight during a knockdown. The gates now open after victory for a teammate who returned after breaking through the wall.
 
 ## 公测范围 · Beta coverage
 
-本地双端已做受控测试。真实 Steam 长时间多人联机及完整五门万神殿流程仍待验证。[反馈问题](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/issues/new)时请附房间、角色和复现步骤，勿公开原始日志、存档或房间码。<br>
-Tested with two isolated local clients under controlled conditions. Extended Steam sessions and complete runs through all five Pantheons still need field testing. [Report issues](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/issues/new) with the room, player roles and steps. Keep raw logs, saves and room codes private.
+已用两台隔离的本地客户端做受控复测。自然流程、三人以上和不同网络环境仍待验证。[反馈问题](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/issues/new)时请附房间、谁先进入、谁离开和复现步骤，勿公开原始日志、存档或房间码。<br>
+Tested with two isolated local clients under controlled conditions. Full playthroughs, larger groups and different network conditions still need testing. [Report issues](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/issues/new) with the room, who entered first, who left and how to reproduce the issue. Keep raw logs, saves and room codes private.
 
-- [Manual ZIP · 手动安装包](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.28/SeamlessCoop-Manual-0.5.0-rc.28.zip) is an alternative for a new installation. Run `Platform\Setup.exe` first. Files starting with `Update-` are for the in-game updater only.<br>
+- [Manual ZIP · 手动安装包](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/download/v0.5.0-rc.29/SeamlessCoop-Manual-0.5.0-rc.29.zip) is an alternative for a new installation. Run `Platform\Setup.exe` first. Files starting with `Update-` are for the in-game updater only.<br>
   手动安装请先运行 `Platform\Setup.exe`，与完整安装包二选一。`Update-` 开头的文件只供游戏内更新器使用。
 
 ---

@@ -2,7 +2,7 @@
 
 [Back to the guide](README.md) · [中文](FAQ.zh-CN.md)
 
-## Already on GitHub rc.28?
+## Already on GitHub rc.29?
 
 On the title screen, choose **Seamless Co-op → Mod updates → Download update → Quit and install**. If unavailable, use the [full Setup ZIP](README.md#install-or-update).
 

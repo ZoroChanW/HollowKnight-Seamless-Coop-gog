@@ -4,6 +4,12 @@
 
 这里记录公开发布的 Windows 版本。组队时请全员使用同一版本。日期按 UTC 记录。
 
+## [v0.5.0-rc.30](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/tag/v0.5.0-rc.30) · 2026-12-22 · 公开测试版
+
+请先各自备份联机档案，全员升级。GitHub 版 rc.29 可在标题画面更新。
+
+- 修复客机恢复收包后仍可能被误判为超时并断开连接的问题。
+
 ## [v0.5.0-rc.29](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/tag/v0.5.0-rc.29) · 2026-12-22 · 公开测试版
 
 请先各自备份联机档案，全员升级。GitHub 版 rc.28 可在标题画面更新。

@@ -341,7 +341,9 @@ internal class NetClient : INetClient {
     private void OnUpdateTimedOut() {
         var generation = _generation;
         ThreadUtil.RunActionOnMainThread(() => {
-            if (generation == _generation && IsConnected) TimeoutEvent?.Invoke();
+            // A valid update can arrive while this callback waits for the Unity main thread.
+            if (generation != _generation || !IsConnected || !UpdateManager.IsTimedOut) return;
+            TimeoutEvent?.Invoke();
         });
     }
 

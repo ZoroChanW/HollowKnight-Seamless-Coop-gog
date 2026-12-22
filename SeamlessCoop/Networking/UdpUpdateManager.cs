@@ -34,6 +34,15 @@ internal abstract class UdpUpdateManager<TOutgoing, TPacketId> : UdpUpdateManage
     private int _lastReceive;
     private int _timeout;
     internal int SilenceMs => System.Math.Max(0, unchecked(Environment.TickCount - _lastReceive));
+
+    internal bool IsTimedOut {
+        get {
+            lock (Lock) {
+                return _isUpdating && SilenceMs >= _timeout;
+            }
+        }
+    }
+
     internal void UseSessionTimeout() {
         lock (Lock) {
             if (!_isUpdating) return;

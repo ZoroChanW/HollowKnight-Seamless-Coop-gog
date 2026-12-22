@@ -2,7 +2,7 @@
 
 [返回首页](README.zh-CN.md) · [English](FAQ.md)
 
-## GitHub 版 rc.28 怎么升级？
+## GitHub 版 rc.29 怎么升级？
 
 在标题画面选择 **无缝联机 → 模组更新 → 下载更新 → 退出并安装**。无法更新时，改用[完整安装包](README.zh-CN.md#安装或更新)。
 

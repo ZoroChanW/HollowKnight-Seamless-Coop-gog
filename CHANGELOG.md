@@ -4,6 +4,12 @@
 
 These are public Windows builds. Everyone in a session should use the same version. Dates use UTC.
 
+## [v0.5.0-rc.30](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/tag/v0.5.0-rc.30) · 2026-12-22 · Public beta
+
+Back up your co-op profiles and update together. On GitHub rc.29, update from the title screen.
+
+- Fixed a timeout that could disconnect a guest after the connection had already recovered.
+
 ## [v0.5.0-rc.29](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases/tag/v0.5.0-rc.29) · 2026-12-22 · Public beta
 
 Back up your co-op profiles and update together. On GitHub rc.28, update from the title screen.

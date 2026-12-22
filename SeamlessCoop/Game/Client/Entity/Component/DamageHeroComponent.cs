@@ -18,6 +18,7 @@ internal class DamageHeroComponent : EntityComponent {
     /// </summary>
     private int _lastDamageDealt;
     private readonly byte _friendship;
+    private readonly int? _wakeLayer;
     private readonly HealthManagerComponent _pool;
     private readonly HostClientPair<HealthManager> _actors;
     private int _baseDamage;
@@ -29,12 +30,14 @@ internal class DamageHeroComponent : EntityComponent {
         HostClientPair<GameObject> gameObject,
         HostClientPair<DamageHero> damageHero,
         byte friendship,
-        HealthManagerComponent pool
+        HealthManagerComponent pool,
+        int? wakeLayer
     ) : base(netClient, entityId, gameObject) {
         _damageHero = damageHero;
         _lastDamageDealt = damageHero.Host.damageDealt;
         _friendship = friendship;
         _pool = pool;
+        _wakeLayer = wakeLayer;
         if (_friendship != CharmFriendship.None) {
             _actors = new HostClientPair<HealthManager> {
                 Host = gameObject.Host.GetComponent<HealthManager>(),
@@ -95,6 +98,9 @@ internal class DamageHeroComponent : EntityComponent {
         if (_friendship != CharmFriendship.None) damage = LocalDamage(_actors.Client, damage);
         _damageHero.Host.damageDealt = damage;
         _damageHero.Client.damageDealt = damage;
+        // The replica handles local contact. Its inactive original takes over
+        // on migration, possibly long after the one-shot wake transition.
+        if (damage > 0 && _wakeLayer is int layer) GameObject.Client.layer = GameObject.Host.layer = layer;
     }
 
     /// <inheritdoc />

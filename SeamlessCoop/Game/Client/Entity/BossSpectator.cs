@@ -732,8 +732,14 @@ internal sealed partial class BossSpectator {
         Bars.Clear();
         // On the simulator the native shell decrements its parent's battle counter.
         // The replica receives the final shell death action on a detached object.
-        if (replica && _battle.ActiveStateName is "Start" or "Kill Zombies")
+        if (_battle.ActiveStateName == "Detect") {
+            // A returning Knight can miss START but still have gates closed by
+            // the broken wall. Detect ignores END. The terminal shell event
+            // authorizes the native cleanup without replaying the encounter.
+            _battle.SetState("End Wait");
+        } else if (replica && _battle.ActiveStateName is "Start" or "Kill Zombies") {
             _battle.SendEvent("END");
+        }
         Logger.Info($"[Boss] final death delivered replica={replica} battle={_battle.ActiveStateName}");
     }
 

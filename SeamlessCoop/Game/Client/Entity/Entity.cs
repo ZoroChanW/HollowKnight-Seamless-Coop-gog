@@ -401,7 +401,7 @@ internal class Entity {
         }
 
         _components = new Dictionary<EntityComponentType, EntityComponent>();
-        if (_detachedParts != null && netClient.UpdateManager.DetachedFlight)
+        if (Type == EntityType.Hornet && _detachedParts != null && netClient.UpdateManager.DetachedFlight)
             _flight = new DetachedFlight(_fsms.Host.First(f => f.FsmName == TargetFsm),
                 _fsms.Client.First(f => f.FsmName == TargetFsm),
                 () => _netClient.UpdateManager.Room.Lease, data => _netClient.UpdateManager.AddEntityData(Id, data));
@@ -555,6 +555,23 @@ internal class Entity {
         fsm.enabled = false;
     }
 
+    // Some dormant actors change collision layer in the same native action
+    // group that enables contact. Reuse that declaration for snapshot replay.
+    private int? WakeLayer() {
+        foreach (var fsm in _fsms.Host) {
+            if (fsm.FsmName != TargetFsm || fsm.gameObject != Object.Host) continue;
+            foreach (var state in fsm.FsmStates) {
+                var layer = state.Actions.OfType<HutongGames.PlayMaker.Actions.SetLayer>()
+                    .FirstOrDefault(a => a.Enabled && a.gameObject.OwnerOption == OwnerDefaultOption.UseOwner);
+                if (layer == null || layer.layer == Object.Host.layer) continue;
+                if (state.Actions.Any(a => a is SetDamageHeroAmount hit && hit.Enabled &&
+                    hit.target.OwnerOption == OwnerDefaultOption.UseOwner && !hit.damageDealt.UseVariable &&
+                    hit.damageDealt.Value > 0)) return layer.layer;
+            }
+        }
+        return null;
+    }
+
     /// <summary>
     /// Check the host and client objects for components that are supported for networking.
     /// </summary>
@@ -665,7 +682,8 @@ internal class Entity {
                 Object,
                 damageHero,
                 CharmFriendship.KindOf(_fsms.Host),
-                _health
+                _health,
+                OrdinaryTarget && BossDecisions == null && hostDamageHero.damageDealt == 0 ? WakeLayer() : null
             );
             
             addedComponentsString += " DamageHero";

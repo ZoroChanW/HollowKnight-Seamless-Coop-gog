@@ -17,7 +17,8 @@ namespace Hkmp.Ui;
 // update network or picker, even if a file with this name is placed nearby.
 internal static class UpdateClient {
     private static readonly string[] Pin = LoadPin();
-    internal static bool Enabled => Pin.Length == 2;
+    // The official updater companion only understands the Steam layout.
+    internal static bool Enabled => Pin.Length == 2 && Hkmp.Util.Store.HasSteam;
     internal static bool HasMirror => Enabled && Pin[1] == "1";
     internal static bool Available { get; set; }
     internal static string Version => typeof(UpdateClient).Assembly

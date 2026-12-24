@@ -172,7 +172,8 @@ internal class ModMenu {
                 Proceed = true,
                 CancelAction = _ => Back()
             });
-            Toggle(c, nameof(mine.SharePartySize), "steamPresence", () => mine.SharePartySize, on => mine.SharePartySize = on);
+            if (Store.HasSteam)
+                Toggle(c, nameof(mine.SharePartySize), "steamPresence", () => mine.SharePartySize, on => mine.SharePartySize = on);
             c.AddKeybind("OpenChatKeybind", mine.Keybinds.OpenChat, new KeybindConfig {
                 Label = Label("chatBind"),
                 CancelAction = _ => Back()

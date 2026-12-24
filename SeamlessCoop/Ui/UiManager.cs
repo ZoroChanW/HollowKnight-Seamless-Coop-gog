@@ -519,14 +519,15 @@ internal partial class UiManager : IUiManager {
         }
         
         _ipMenu = ConnectionScreen(true);
-        _connectMenu = _steamMenu = ConnectionScreen(false);
+        // Without Steam the IP screen is the only connection screen.
+        _connectMenu = _steamMenu = Store.HasSteam ? ConnectionScreen(false) : _ipMenu;
     }
 
     private MenuScreen ConnectionScreen(bool direct) {
         var form = _connectInterface;
         var controls = form.Controls(direct);
         void Back(MenuSelectable _) {
-            if (_connectMenu == _ipMenu) {
+            if (Store.HasSteam && _connectMenu == _ipMenu) {
                 SwitchConnection(false);
                 return;
             }
@@ -536,7 +537,7 @@ internal partial class UiManager : IUiManager {
         }
 
         form.Back = () => Back(null);
-        var screen = MenuUtils.CreateMenuBuilder(Label(direct ? "ipAdvanced" : "productTitle"))
+        var screen = MenuUtils.CreateMenuBuilder(Label(direct && Store.HasSteam ? "ipAdvanced" : "productTitle"))
             .AddContent(RegularGridLayout.CreateVerticalLayout(direct ? 78f : UpdateClient.Enabled ? 88f : 101f), area => {
                 MenuButton ActionButton(string key, Action submit) {
                     area.AddMenuButton(key, new MenuButtonConfig {
@@ -559,7 +560,11 @@ internal partial class UiManager : IUiManager {
                     ActionButton("connect", form.OnConnectButtonPressed);
                     ActionButton("recentGames", form.Recent);
                     ActionButton("startHost", form.OnStartButtonPressed);
-                    ActionButton("mixedSteam", form.MixedHost);
+                    if (Store.HasSteam) {
+                        ActionButton("mixedSteam", form.MixedHost);
+                    } else {
+                        ActionButton("helpFeedback", OpenHelp);
+                    }
                 } else {
                     ActionButton("hostSteam", () => form.SteamAction(false, false));
                     _joinInvite = ActionButton("joinSteam", () => form.SteamAction(true, Steam?.Invited == true));
@@ -621,7 +626,7 @@ internal partial class UiManager : IUiManager {
         CheckSteam();
         _connectInterface.SuggestName(Steam?.Nickname);
         _connectMenu = _steamMenu;
-        _connectInterface.ShowDirect(false);
+        _connectInterface.ShowDirect(!Store.HasSteam);
         yield return UM.StartCoroutine(UM.ShowMenu(_connectMenu));
 
         UM.currentDynamicMenu = _connectMenu;

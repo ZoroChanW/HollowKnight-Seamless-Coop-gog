@@ -23,6 +23,12 @@ internal sealed class SetupForm : Form {
 
     [STAThread]
     internal static void Main() {
+        // Accept the Mono.Cecil.dll shipped beside Setup even if its version differs from the build reference.
+        AppDomain.CurrentDomain.AssemblyResolve += (_, request) => {
+            if (new System.Reflection.AssemblyName(request.Name).Name != "Mono.Cecil") return null;
+            var file = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Mono.Cecil.dll");
+            return File.Exists(file) ? System.Reflection.Assembly.LoadFrom(file) : null;
+        };
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         Application.Run(new SetupForm());

@@ -1,109 +1,77 @@
-<h1 align="center">Hollow Knight Seamless Co-op<br>空洞骑士无缝联机</h1>
+# Hollow Knight Seamless Co-op (GOG)
 
-<p align="center">
-  <a href="https://zhengwunoon-collab.github.io/HollowKnight-Seamless-Coop/stats/"><img src="https://zhengwunoon-collab.github.io/HollowKnight-Seamless-Coop/downloads.svg" height="19" alt="Total ZIP downloads"></a>
-  <a href="https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases"><img src="https://zhengwunoon-collab.github.io/HollowKnight-Seamless-Coop/version.svg" height="19" alt="Latest version"></a>
-  <a href="https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/stargazers"><img src="https://zhengwunoon-collab.github.io/HollowKnight-Seamless-Coop/stars.svg" height="19" alt="GitHub Stars"></a>
-</p>
+An unofficial fork of [Hollow Knight Seamless Co-op](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop) by **NOON** that lets its installer work with the **GOG** version of Hollow Knight.
 
-<p align="center">
-  <a href="https://zhengwunoon-collab.github.io/HollowKnight-Seamless-Coop/"><img src="docs/download.svg" width="480" alt="下载完整安装包 · Download Setup for Windows x64 (ZIP)"></a>
-</p>
+[فارسی](#فارسی) · [English](#english)
 
-<p align="center">
-  <strong><a href="https://zhengwunoon-collab.github.io/HollowKnight-Seamless-Coop/">下载最新版 · Download ZIP</a></strong> · <a href="https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases">备用下载 / Releases</a>
-</p>
+## فارسی
 
-<p align="center">
-  <strong>💜 帮 NOON 回回血 · Support NOON</strong><br>
-  <a href="https://ifdian.net/a/NOONZ666"><strong>⚡ 爱发电</strong></a>　·　<a href="https://www.patreon.com/cw/NOONZ666/membership"><strong>🧡 Patreon</strong></a><br>
-  <sub>所有版本同步免费开放，赞助完全自愿。 · All releases are free for everyone. Support is optional.</sub>
-</p>
+پروژه‌ی اصلی فقط نسخه‌ی Steam رو قبول می‌کنه. این فورک نصب‌کننده رو طوری تغییر داده که نسخه‌ی GOG رو هم بشناسه. خود ماد (`HKMP.dll`) تغییری نکرده و همون فایل رسمیه.
 
-**2–6 人联机**　关闭游戏，完整解压，运行 `Setup.exe`，从 Steam 启动。 [中文安装与联机指南](README.zh-CN.md)
+**وضعیت:** نصب روی GOG نسخه‌ی 1.5.12620 انجام شده و منوها و گزینه‌های ماد داخل بازی دیده می‌شن. بازی کوآپ بین دو نفر هنوز کامل تست نشده.
 
-**2–6 players**　Close the game, extract all files, run `Setup.exe`, then launch from Steam. [Installation guide](#install-or-update)
+### پیش‌نیازها
 
-> **找不到 Setup.exe？** 绿色 **Code → Download ZIP** 下载的是源码。请点上方安装包按钮。<br>
-> **Missing Setup.exe?** The green **Code → Download ZIP** gives you source code. Use the Setup button above.
+- Hollow Knight نسخه‌ی GOG، ورژن **1.5.12620**، ویندوز ۶۴ بیتی
+- ‏‎.NET Framework 4.7.2 یا بالاتر
+- ZIP رسمی **Setup نسخه‌ی 0.5.0-rc.30** از [ریلیزهای پروژه‌ی اصلی](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases)
+- فایل `Setup-GOG.exe` از [ریلیزهای همین فورک](https://github.com/ZoroChanW/HollowKnight-Seamless-Coop-gog/releases)
 
-[常见问题](FAQ.zh-CN.md) · [FAQ](FAQ.md) · [What's new](CHANGELOG.md) · [SHA-256](https://zhengwunoon-collab.github.io/HollowKnight-Seamless-Coop/checksums/) · [Report a bug](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/issues/new/choose)
+### نصب
 
-Play the original **Hollow Knight** with up to six Knights. Split up to explore, then regroup for a boss. The host keeps the world. Each player keeps their own character, equipment and Geo in that campaign. This unofficial mod is by **NOON**.
+1. از سیوها بک‌آپ بگیر: `%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight`
+2. ‏ZIP رسمی رو کامل و بیرون از پوشه‌ی بازی extract کن.
+3. ‏`Setup-GOG.exe` رو کنار `Setup.exe` بذار.
+4. اگه پوشه‌ی `Hollow Knight_Data\Managed\Mods` از قبل ماد داره، ببرش یه جای دیگه.
+5. بازی رو ببند، `Setup-GOG.exe` رو اجرا کن و **Install** رو بزن. اگه درباره‌ی جایگزینی فایل‌ها پرسید، تأیید کن.
+6. داخل بازی، توی تنظیمات ماد **Check at startup** رو خاموش کن.
 
-Everyone needs their own copy of **Steam Hollow Knight 1.5.12620**, Windows x64, .NET Framework 4.7.2 or newer and the same mod version.
+### بازی با دوستان
 
-**rc.30** fixes a timeout that could disconnect a guest after the connection had already recovered. [See what changed](CHANGELOG.md)
+دعوت Steam روی GOG کار نمی‌کنه و باید از **IP connection** استفاده کنید. هاست آدرس، پورت و کد بازی (توی `Pause → Teammates`) رو به دوستش می‌ده. اگه توی یه شبکه نیستید، از چیزی مثل Radmin VPN استفاده کنید. همه باید نسخه‌ی یکسان بازی و ماد رو داشته باشن.
 
-## Install or update
+### اسکین
 
-**Already on GitHub rc.29?** At the title screen, open **Seamless Co-op → Mod updates → Download update**, then **Quit and install**. No save needs to be loaded. Back up your profiles first and update the whole group.
+پوشه‌ی اسکین (همونی که `Knight.png` داره) رو توی `Hollow Knight_Data\Managed\Mods\SeamlessCoop\CustomKnight` بذار. لازم نیست ماد Custom Knight نصب بشه.
 
-**Played a private rc.28 build?** Download the full ZIP above, run `Setup.exe` and choose **Update** in the same game folder.
+### محدودیت‌ها
 
-**Use the full Setup ZIP** for a first install, rc.24, offline updates or installation conflicts. Download it also if you need the new standalone `Setup.exe` or `Diagnostics.exe`. In-game updates leave the extracted tools unchanged.
+- آپدیت داخل بازی روی GOG پشتیبانی نمی‌شه.
+- ‏`Diagnostics.exe` داخل ZIP رسمی هنوز نسخه‌ی اصلیه و روی GOG ممکنه نتیجه‌ی اشتباه نشون بده.
 
-1. Close the game and any mod managers. Wait for Steam Cloud to finish. If it reports a conflict, keep both copies and resolve it first. [Back up each player's co-op profile](#saves-and-privacy).
-2. Extract the **entire Setup ZIP** outside the game folder. Run the new `Setup.exe` and confirm the game folder. Choose **Install** for a new installation or **Update** for an existing one.
-3. Allow a few minutes for Setup to build the local scenery index. Launch from Steam and check that everyone sees the same mod version on the title screen.
-4. Keep the extracted folder and `SeamlessCoop-Backup`. Use **Uninstall** in Setup to return to the original game.
+## English
 
-Setup reuses matching dependencies. If it asks to replace a different version of `Mono.Cecil.dll`, review the list and confirm to back up the originals. Uninstalling with Setup restores them. If Setup still flags a modified game or a conflicting mod, use the original mod manager to restore the game or disable the conflict. Keep only one multiplayer mod active.
+The original project accepts only the Steam version. This fork teaches its installer to recognise the GOG layout as well. The mod itself (`HKMP.dll`) is the unchanged official build.
 
-<details>
-<summary>Advanced · Manual installation</summary>
+**Status:** installation succeeds on GOG 1.5.12620 and the mod menus appear in game. A full two-player session has not been verified yet.
 
-**[Manual ZIP](https://zhengwunoon-collab.github.io/HollowKnight-Seamless-Coop/manual/)** — For a new manual installation, run `Platform\Setup.exe` → **Prepare**, then copy the adjacent `SeamlessCoop` folder into `hollow_knight_Data\Managed\Mods`. Pick one installation method. Copying the DLL alone skips save isolation. Files beginning with `Update-` are for the in-game updater. GitHub's source archives are for developers.
+### Install or update
 
-</details>
+1. Back up `%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight`.
+2. Download the official **0.5.0-rc.30 Setup ZIP** from the [original releases](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/releases) and extract all of it outside the game folder.
+3. Download `Setup-GOG.exe` from [this fork's releases](https://github.com/ZoroChanW/HollowKnight-Seamless-Coop-gog/releases) and place it next to `Setup.exe`.
+4. Move any existing `Hollow Knight_Data\Managed\Mods` content elsewhere.
+5. Close the game, run `Setup-GOG.exe` and choose **Install**. Confirm the file replacements if asked.
+6. In the mod settings, turn off **Check at startup**.
 
-## Future updates
+Windows may show a SmartScreen warning because the file is unsigned.
 
-By default, once the title screen is idle, the mod checks GitHub's public Releases API for **both test and stable releases**. GitHub is the only source. The updater uses no account token and sends no player information, saves or logs.
+### Play together
 
-- Open **Seamless Co-op → Mod updates** to check manually or review an offer. Choose **Download update** to fetch only changed mod files. The updater verifies the Ed25519 signature on the manifest and each file's SHA-256 checksum.
-- Confirm **Quit and install** separately or choose **Later**. If GitHub is unavailable, you can keep playing. For recovery or a platform change, use the latest full Setup.
-- Under **Options → Mods → Hollow Knight Seamless Co-op → Mod updates**, turn off **Check at startup** to stop automatic checks or **Test releases** for stable releases only.
+Steam invites are not available on GOG. Use **IP connection**: the host shares the address, port and game code (under `Pause → Teammates`). Everyone needs the same game and mod version.
 
-## Play together
+### Saves and privacy
 
-- **Host** — Select **Seamless Co-op → Host via Steam → Host privately · Invite only**. Create or continue a Co-op Save. In game, use **Pause → Teammates → Invite via Steam**.
-- **Guest** — Accept the Steam invite, then select **Review Steam invitation → Accept invitation** in the co-op menu. Use distinct nicknames. A reopened session needs a fresh invite.
-- **Direct IP** — The host can use **IP connection** and share the address, port and game code privately. Find the code in **Pause → Teammates**. Never post it in an issue.
-- **Regroup** — The host can enable **Teammate teleport** in the mod settings. It starts off and is saved per campaign. Choose **Pause → Teammates → Warp** to join a teammate, even in an unvisited room. Both Knights must be safe, grounded and out of combat in supported rooms. You cannot warp while carrying an intact Delicate Flower.
-- **Find your Knight** — Enable **Personal settings → Mark my Knight** for a small gold arrow that only you see.
-- **Signals** — Press 1 to rally, 2 to request healing, 3 to attack or 4 for a question mark. On a controller hold L3 and flick the right stick up, left, right or down respectively. Center it between signals. Remap or mute them in **Personal settings → Signals**. Signals from other rooms point toward the sender when a direction is available, even without a map or Compass.
-- **Teammates** — Inspect gear, give Geo or spectate. Your Knight can still take damage while you watch. Friendly knockback and voluntary matches are optional. Match health and Soul are temporary. Enemies and hazards still hurt.
+Co-op saves are kept apart from your normal saves, in `%LOCALAPPDATA%\SeamlessCoopSteam\Profile`. Back up that folder too.
 
-## Saves and privacy
+### What changed (December 2026)
 
-- **Start Game** reads and writes the original save slots. If prompted, choose **Original game saves** or **Earlier solo saves (Seamless Co-op)**. The two sets stay separate even if they use the same slot number.
-- **Seamless Co-op** keeps campaigns separate. To start a new campaign with existing progress, choose **Copy a vanilla save** in an empty co-op slot. The original and its backups stay untouched. Later progress is independent.
-- With the game closed, back up `%USERPROFILE%\AppData\LocalLow\Team Cherry\Hollow Knight` and `%LOCALAPPDATA%\SeamlessCoopSteam\Profile`. The second folder holds your co-op identity, settings, campaigns and earlier solo saves. Keep it private. Steam Cloud does not back it up. Uninstalling leaves both folders intact. Achievements and some preferences may be shared.
+- The installer accepts `Hollow Knight.exe`, `Hollow Knight_Data` and `Galaxy64.dll`, and finds GOG installs from the registry.
+- The updater and diagnostics sources handle the same layout. Their official binaries are not rebuilt here.
+- Upstream README link checks were removed from `tests/ci/release_checks.py`.
 
-If you select a custom skin, supported PNG sheets can be sent to requesting teammates. Use only artwork you have permission to share. Stay with the original appearance to avoid sharing custom art.
+## Credits and license
 
-In crowded rooms, open **Options → Mods → Hollow Knight Seamless Co-op → Personal settings**. Adjust **Teammate transparency** (0–80%, default 0%) next to **Mark my Knight**. Only your view changes.
+The mod is the work of **NOON** and the projects it builds on (HKMP, SSMP, HKMultiplayerMOD, Hollow Knight Modding API). See [LICENSE](LICENSE) (LGPL-2.1) and [THIRD_PARTY.md](THIRD_PARTY.md). Build notes are in [BUILD.md](BUILD.md).
 
-## Limits and help
-
-- Campaign coverage is incomplete. Keep a backup before irreversible choices. Large parties, other mods, different game builds and individual network routes can behave differently.
-- Cross-room spectating covers supported gameplay rooms. Dreams, cinematics and Pantheons are excluded. Scenery and boss effects may differ.
-- If an invite fails, check both versions and the Steam overlay, then invite again. If Setup stops, keep backups and retry Setup with the game closed before launching.
-- Use **Seamless Co-op → Help & feedback → Save report** or run `Diagnostics.exe` if the game cannot start. Review `report.txt` in the ZIP. The tool never sends a report automatically. [Open an issue](https://github.com/zhengwunoon-collab/HollowKnight-Seamless-Coop/issues/new/choose) with versions, host/guest role, connection method, room, steps, expected and actual behavior. Share only information you are comfortable making public. Omit saves, raw logs, addresses, codes and identities.
-
-## Source and credits
-
-[Build instructions](BUILD.md) · [Release notes](RELEASE.md) · [License](LICENSE) · [Third-party notices](THIRD_PARTY.md)
-
-[Release history](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
-
-A modified HKMP fork with SSMP transport adaptations (LGPL-2.1-or-later), MIT-licensed work from HKMultiplayerMOD and the Hollow Knight Modding API. Individual components retain their licenses. Hollow Knight belongs to Team Cherry. This independent project is unaffiliated with Team Cherry or Valve.
-
-## Support NOON · 帮 NOON 回回血
-
-I wanted to explore Hallownest with friends and still get lost on my own. That’s why we can take different paths, send a rally signal at a boss door, and meet up for the fight.
-
-If that sounds like a night you’ve had with friends, you can treat me to a cup of tea. I’m maintaining Hollow Knight Seamless Co-op and working on co-op for Silksong. Thanks for playing! Everyone gets each beta and update for free at the same time.
-
-[🧡 Patreon](https://www.patreon.com/cw/NOONZ666/membership) · [⚡ 爱发电](https://ifdian.net/a/NOONZ666)
+This project is not affiliated with Team Cherry, GOG or Valve. You need your own copy of the game.

@@ -49,7 +49,7 @@ def check_release():
     tag = 'v' + VERSION
     require(WEB == REPO and SITE == 'https://zhengwunoon-collab.github.io/HollowKnight-Seamless-Coop/',
             'Review the public download origin')
-    for name, suffix in [('README.md', ''), ('README.zh-CN.md', '-zh')]:
+    for name, suffix in [('README.zh-CN.md', '-zh')]:
         text = (ROOT / name).read_text(encoding='utf-8')
         for link in (f'href="{SITE}"><img src="docs/download.svg"', f'<strong><a href="{SITE}">',
                      f']({SITE}checksums/)', f']({SITE}manual/)', f'href="{REPO}/releases"',

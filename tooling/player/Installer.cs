@@ -36,7 +36,7 @@ internal sealed class Installer {
 
     internal Installer(string game, string local, string low) {
         _game = ToGameDir(game) ?? throw new Failure("choose");
-        _managed = Path.Combine(_game, @"hollow_knight_Data\Managed");
+        _managed = Path.Combine(DataDir(_game), "Managed");
         _backup = Path.Combine(_game, Backup);
         _receipt = Path.Combine(_backup, "installed.json");
         _profile = Path.Combine(local, PlatformBuild.Profile);
@@ -129,7 +129,7 @@ internal sealed class Installer {
         CheckPath(_managed);
         CheckPath(_backup);
         CheckPath(_receipt);
-        if (!Directory.Exists(_managed) || !File.Exists(Path.Combine(_game, @"hollow_knight_Data\Plugins\x86_64\steam_api64.dll")))
+        if (!Directory.Exists(_managed) || !HasStoreLibrary(_game))
             throw new Failure("choose");
         var shared = new HashSet<string>(_plan.files.Keys.Where(k => k.StartsWith("Runtime/"))
             .Select(Path.GetFileName).Concat(_plan.hooks.Select(n => "MMHOOK_" + n)));

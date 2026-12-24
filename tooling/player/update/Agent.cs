@@ -58,7 +58,7 @@ internal static class Agent {
                 case "restart":
                     installing = true;
                     using (var gameProcess = Process.GetProcessById(int.Parse(args[5]))) {
-                        if (gameProcess.ProcessName != "hollow_knight") throw new Failure("close");
+                        if (!GameFiles.ExeNames.Contains(gameProcess.ProcessName)) throw new Failure("close");
                         Reply("waiting");
                         if (!gameProcess.WaitForExit(120000)) throw new Failure("close");
                     }

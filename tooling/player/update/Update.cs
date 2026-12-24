@@ -46,7 +46,7 @@ internal sealed class Update {
         _track = track;
         _progress = progress;
         _game = Path.GetFullPath(game).TrimEnd('\\');
-        _managed = Path.Combine(_game, @"hollow_knight_Data\Managed");
+        _managed = Path.Combine(DataDir(_game), "Managed");
         _receipt = Path.Combine(_game, @"SeamlessCoop-Backup\installed.json");
         _stage = Path.Combine(local, @"SeamlessCoopSteam\Updates", Release.Sha256(Encoding.UTF8.GetBytes(_game)));
         if (track != "stable" && track != "preview" || ToGameDir(_game) != _game) throw new Failure("platform");

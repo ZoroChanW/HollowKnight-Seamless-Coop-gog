@@ -81,21 +81,26 @@ internal sealed class Report {
     private void Install(string game, StringBuilder output) {
         if (string.IsNullOrEmpty(game)) { output.AppendLine("game=not-located"); return; }
         NoLinks(game);
-        var managed = Path.Combine(game, @"hollow_knight_Data\Managed");
+        var data = Path.Combine(game, File.Exists(Path.Combine(game, "Hollow Knight.exe"))
+            ? "Hollow Knight_Data" : "hollow_knight_Data");
+        var managed = Path.Combine(data, "Managed");
         var mods = Path.Combine(managed, "Mods");
         var receipt = Path.Combine(game, @"SeamlessCoop-Backup\installed.json");
         var unity = Matches(Path.Combine(game, "UnityPlayer.dll"), Unity);
-        var steam = Path.Combine(game, @"hollow_knight_Data\Plugins\x86_64\steam_api64.dll");
+        var steam = Path.Combine(data, @"Plugins\x86_64\steam_api64.dll");
+        var galaxy = Path.Combine(data, @"Plugins\x86_64\Galaxy64.dll");
         NoLinks(steam);
+        NoLinks(galaxy);
         NoLinks(receipt);
         NoLinks(mods);
         output.AppendLine("game=" + (unity ? "1.5.12620" : "unsupported-or-missing"));
         output.AppendLine("steam-library=" + File.Exists(steam));
+        output.AppendLine("galaxy-library=" + File.Exists(galaxy));
         var pending = Directory.Exists(Path.Combine(game, "SeamlessCoop-Recovery"));
         output.AppendLine("recovery-pending=" + pending);
         var plan = File.Exists(receipt) && new FileInfo(receipt).Length <= 65536
             ? File.ReadAllText(receipt) : "";
-        Healthy = unity && File.Exists(steam) && !pending;
+        Healthy = unity && (File.Exists(steam) || File.Exists(galaxy)) && !pending;
         foreach (var name in new[] { "Assembly-CSharp.dll", "TeamCherry.Localization.dll", "Mono.Cecil.dll",
                      @"Mods\SeamlessCoop\HKMP.dll", @"Mods\SeamlessCoop\BouncyCastle.Cryptography.dll" }) {
             var pattern = "\"" + Regex.Escape(name.Replace(@"\", @"\\")) + "\"\\s*:\\s*\"([0-9a-fA-F]{64})\"";

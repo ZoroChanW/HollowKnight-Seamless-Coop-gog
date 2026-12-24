@@ -14,6 +14,18 @@ using Microsoft.Win32;
 namespace SeamlessCoop.Setup;
 
 internal static class GameFiles {
+    // Steam ships hollow_knight.exe; GOG ships "Hollow Knight.exe". Each has a matching _Data folder.
+    internal static readonly string[] ExeNames = { "hollow_knight", "Hollow Knight" };
+
+    private static string ExeName(string game) =>
+        ExeNames.FirstOrDefault(name => File.Exists(Path.Combine(game, name + ".exe")));
+
+    internal static string DataDir(string game) => Path.Combine(game, (ExeName(game) ?? ExeNames[0]) + "_Data");
+
+    internal static bool HasStoreLibrary(string game) =>
+        new[] { "steam_api64.dll", "Galaxy64.dll" }.Any(dll =>
+            File.Exists(Path.Combine(DataDir(game), @"Plugins\x86_64", dll)));
+
     internal static string ToGameDir(string path) {
         try {
             if (string.IsNullOrWhiteSpace(path)) {
@@ -34,7 +46,7 @@ internal static class GameFiles {
             }
 
             for (var i = 0; i < 3 && !string.IsNullOrEmpty(path); i++) {
-                if (File.Exists(Path.Combine(path, "hollow_knight.exe"))) {
+                if (ExeName(path) != null) {
                     return Path.GetFullPath(path);
                 }
 
@@ -98,6 +110,10 @@ internal static class GameFiles {
         AddRegistryValue(candidates, RegistryHive.LocalMachine,
             @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 367520", "InstallLocation");
 
+        foreach (var key in new[] { @"SOFTWARE\WOW6432Node\GOG.com\Games\1308320804", @"SOFTWARE\GOG.com\Games\1308320804" }) {
+            AddRegistryValue(candidates, RegistryHive.LocalMachine, key, "path");
+        }
+
         string[] relatives = {
             @"SteamLibrary\steamapps\common\Hollow Knight", @"Steam\steamapps\common\Hollow Knight",
             @"Games\Steam\steamapps\common\Hollow Knight", @"Juegos\Steam\steamapps\common\Hollow Knight",
@@ -119,7 +135,7 @@ internal static class GameFiles {
         var found = new List<string>();
         foreach (var candidate in candidates) {
             var game = ToGameDir(candidate);
-            if (game != null && File.Exists(Path.Combine(game, @"hollow_knight_Data\Plugins\x86_64\steam_api64.dll"))
+            if (game != null && HasStoreLibrary(game)
                 && !found.Any(dir => string.Equals(dir, game, StringComparison.OrdinalIgnoreCase))) {
                 found.Add(game);
             }
@@ -135,7 +151,7 @@ internal static class GameFiles {
     internal static int GameProcesses(string gameDir) {
         var prefix = gameDir.TrimEnd('\\') + "\\";
         var count = 0;
-        foreach (var process in Process.GetProcessesByName("hollow_knight")) {
+        foreach (var process in ExeNames.SelectMany(Process.GetProcessesByName)) {
             using (process) {
                 string path = null;
                 try {
